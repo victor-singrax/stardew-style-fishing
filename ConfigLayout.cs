@@ -13,7 +13,7 @@ internal static class ConfigLayout
 
     private static readonly string[] Sections =
     {
-        $"[{Optional}]", "[Fishing]", "[Treasure]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[Debug]", "[Feedback]", "[Perfect Catch]", "[HUD]", "[Colors]", "[Area Colors]"
+        $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[Debug]", "[Feedback]", "[Perfect Catch]", "[HUD]", "[Colors]", "[Area Colors]"
     };
 
     private static Dictionary<ConfigDefinition, string> PendingEntries(ConfigFile config) =>
@@ -92,10 +92,10 @@ internal static class ConfigLayout
     // BepInEx sorts sections alphabetically on save. Keep the original keys and comments.
     internal static void Save(ConfigFile config)
     {
-        // FishingSettings has already bound the supported area colors.
+        // Discard obsolete settings after all supported keys have been bound.
         var pending = PendingEntries(config);
         if (pending != null)
-            foreach (var entry in pending.Keys.Where(key => key.Section == "Area Colors").ToArray())
+            foreach (var entry in pending.Keys.Where(key => key.Section == "Area Colors" || key.Section == "Treasure").ToArray())
                 pending.Remove(entry);
 
         config.Save();

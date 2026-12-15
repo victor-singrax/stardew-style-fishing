@@ -9,7 +9,7 @@ Upgrading from Silksong Fishing? Remove the old `SilksongFishing.dll` before lau
 With [ModMenu 1.0](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) installed, open **Options → Mods → Stardew-Style Fishing** from the title screen. Settings apply when you enter a save and are shared across slots. To change them again, return to the title screen, edit the options, and reload your save.
 Use **Visuals → Color Preview** to compare the common, Lava and Lifeblood HUD colors side by side. Cycle through the classic palette and the area palettes without changing your active theme.
 
-Under **Advanced → Feedback**, `Rumble` defaults to OnTarget. During a catch, the original vibration continues while the fish is inside the bar and stops as soon as it leaves. Covering only the treasure marker does not trigger vibration. Original keeps normal game vibration throughout. Pulses gives brief cues on bite, catch and escape. Silent mutes rumble during the minigame. These modes respect the game's vibration setting and affect the whole gamepad mix, including ambient rumble.
+Under **Advanced → Feedback**, `Rumble` defaults to OnTarget. During a catch, the original vibration continues while the fish is inside the bar and stops as soon as it leaves. Original keeps normal game vibration throughout. Pulses gives brief cues on bite, catch and escape. Silent mutes rumble during the minigame. These modes respect the game's vibration setting and affect the whole gamepad mix, including ambient rumble.
 
 Paths are edited only in the config file. Use **Advanced → Restore Defaults** to reset every mod setting across all slots, including custom ratings and paths. Choose Cancel to keep your changes. This does not modify save files. Under Advanced, choose a species range and use left/right to adjust ratings. Text fields require a keyboard and save valid edits when you leave the field.
 
@@ -91,23 +91,6 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 - **Ratings** and **Paths** use internal species names. Each path starts at 50% height. For example, `Sea Slug = 61:104 37:148 50:107` moves to 61% over 1.04 seconds, then 37% over 1.48 seconds, then back to center over 1.07 seconds. Repeat a height to pause. Invalid sequences fall back to the built-in path.
 - **Logging** controls detailed fishing state traces.
 - **HUD** and **Colors** control positioning, scale, opacity, transitions, meter corners, glow and artwork tints.
-
-## Treasure chests
-
-Enabled by default under **Advanced → Treasure** or `[Treasure]`. Each collectible fish has a 15% chance of spawning a chest 0.45 seconds into the minigame. Cover the gold mark on the left edge of the track for 1.5 seconds in total. The small gold meter keeps partial progress. A sparkle means the chest is secured. Land the fish to receive the reward through the game's currency counter, subject to normal inventory limits. An escape or interruption forfeits the chest.
-
-While the chest is charging, time away from the fish still drains catch progress but does not break a perfect catch. Normal perfect catch rules resume once the chest is full or you leave the marker.
-
-| Tier | Default weight | Reward |
-| --- | ---: | --- |
-| Common | 50 | 5–15 rosaries |
-| Uncommon | 30 | 3–8 shell shards |
-| Rare | 15 | 20–40 rosaries |
-| Epic | 5 | 50–100 rosaries |
-
-Adjust the chance, delay, collection time, tier weights and inclusive amount ranges in the same section. Weights are relative. Set a weight to zero to disable its tier. Setting all weights to zero disables chests. `RatingBonus` defaults to zero. A value of 20 adds 10% at rating 50 and 20% at rating 100 in Species mode. Classic mode uses the base amounts.
-
-Practice uses the same chance. Enable `PracticeChest` to force a chest in every practice round with treasure enabled. Practice never grants currency.
 
 ## Perfect catches
 

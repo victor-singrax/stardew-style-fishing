@@ -52,7 +52,7 @@ internal static class FishingConfigMenu
         root.Add(new TextLabel(FishingMenuPortuguese.Text("Settings apply when you enter a save.")));
         AddSections(root, config, ConfigLayout.Optional, "Fishing", "Species", "Classic");
         root.Add(Link("Visuals", () => Category(config, "Visuals", "Perfect Catch", "HUD", "Colors", "Area Colors")));
-        root.Add(Link("Advanced", () => Category(config, "Advanced", "Treasure", "Feedback", "Ratings", "Debug", "Logging")));
+        root.Add(Link("Advanced", () => Category(config, "Advanced", "Feedback", "Ratings", "Debug", "Logging")));
         return root;
     }
 
