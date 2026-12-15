@@ -31,6 +31,9 @@ Set `PreferUncaughtReelbugs = true` under `[Quality of Life and Optional Feature
 
 Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.
 
+- `SkipJunkMinigame = true` — Automatically reel in junk without a minigame. Requires EnableMinigame.
+- `RemoveJunk = false` — Exclude junk from fishing rolls.
+- `FishDirectToInventory = false` — Send successfully caught fish straight to the inventory, skipping the normal retrieval.
 - `AutoHook = false` — Start the minigame automatically on a real bite. You still need to reel in the fish. Requires EnableMinigame.
 - `ShowReelbugIcon = false` — Show the hooked species using its in-game collection icon. Overrides LureIcons. Uses the usual marker only when the species icon is unavailable.
 

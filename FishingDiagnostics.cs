@@ -12,13 +12,13 @@ using TeamCherry.Localization;
 
 namespace StardewStyleFishing;
 
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.16")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.17")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "StardewStyleFishing";
     private static ManualLogSource log;
-    private static bool preferUncaughtReelbugs;
+    private static bool preferUncaughtReelbugs, removeJunk;
     private static Func<ReelbugSource, UnityEngine.GameObject, bool> isNearEdge;
 
     private void Awake()
@@ -64,9 +64,13 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         if (settings.Diagnostics)
             Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
         preferUncaughtReelbugs = settings.PreferUncaughtReelbugs;
-        if (preferUncaughtReelbugs && !settings.AllReelbugsInAnyWater)
+        removeJunk = settings.RemoveJunk;
+        if (removeJunk || (preferUncaughtReelbugs && !settings.AllReelbugsInAnyWater))
             harmony.Patch(AccessTools.Method(typeof(ReelbugGroup), "GetReelbug"),
                 transpiler: new HarmonyMethod(typeof(FishingDiagnostics), nameof(PreferUncaughtInLocalRoll)));
+        if (removeJunk)
+            harmony.Patch(AccessTools.Method(typeof(ReelbugGroup), "GetReelbug"),
+                postfix: new HarmonyMethod(typeof(FishingDiagnostics), nameof(RejectJunk)));
         if (settings.AllReelbugsInAnyWater)
         {
             isNearEdge = (Func<ReelbugSource, UnityEngine.GameObject, bool>)AccessTools
@@ -78,7 +82,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         }
         if (settings.EnableMinigame)
             Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
-        if (settings.EnableMinigame || settings.PracticeMode || settings.BiteWaitMultiplier != 1f)
+        if (settings.EnableMinigame || settings.FishDirectToInventory || settings.PracticeMode || settings.BiteWaitMultiplier != 1f)
             gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger, settings);
         if (settings.LinecasterCatalog && BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(Silksong.AssetHelper.AssetHelperPlugin.Id))
         {
@@ -169,6 +173,17 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         __result = pool[UnityEngine.Random.Range(0, pool.Length)];
     }
 
+    internal static bool IsJunk(Reelbug fish) =>
+        fish && !fish.GetCollectibleItem() &&
+        fish.name.StartsWith("Junk", StringComparison.OrdinalIgnoreCase) &&
+        !fish.name.Equals("Junk Shakra Master Bead", StringComparison.OrdinalIgnoreCase);
+
+    private static void RejectJunk(ref Reelbug __result)
+    {
+        if (IsJunk(__result))
+            __result = null;
+    }
+
     private static bool IsUncaught(Reelbug fish)
     {
         var item = fish ? fish.GetCollectibleReelbug() : null;
@@ -203,11 +218,16 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         if (entries == null || weights == null || entries.Length != weights.Length)
             return weights;
 
+        if (removeJunk)
+            weights = (float[])weights.Clone();
+
         float[] uncaughtWeights = null;
         for (int i = 0; i < entries.Length; i++)
         {
-            if (weights[i] <= 0f ||
-                !IsUncaught(Traverse.Create(entries.GetValue(i)).Field("Reelbug").GetValue<Reelbug>()))
+            var fish = Traverse.Create(entries.GetValue(i)).Field("Reelbug").GetValue<Reelbug>();
+            if (removeJunk && IsJunk(fish))
+                weights[i] = 0f;
+            if (!preferUncaughtReelbugs || weights[i] <= 0f || !IsUncaught(fish))
                 continue;
 
             uncaughtWeights ??= new float[weights.Length];

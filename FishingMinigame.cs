@@ -87,16 +87,34 @@ public sealed class FishingMinigame : MonoBehaviour
     private static void OnEnterState(Fsm __instance, ref FsmState __0)
     {
         var state = __0?.Name;
-        if (state != "Hooked" && state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
+        if (state != "Set Reelbug" && state != "Hooked" && state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
             return;
         if (__instance.Name != "Control" || !__instance.Owner ||
             !__instance.Owner.name.StartsWith("Linecaster Lure", System.StringComparison.Ordinal))
             return;
 
+        if (state == "Set Reelbug")
+        {
+            if (instance.settings.FishDirectToInventory && !IsSnagged(__instance) &&
+                __instance.GetState("Recycle") is FsmState recycle)
+            {
+                var fish = instance.GetCurrentReelbug(__instance);
+                var item = fish ? fish.GetCollectibleReelbug() : null;
+                if (item)
+                {
+                    item.Collect(1, true);
+                    SetActiveState(__instance, recycle);
+                    __0 = recycle;
+                }
+            }
+            return;
+        }
+
         if (state == "Hooked")
         {
             // Let the lure finish its bite effects before sending the normal pull event.
-            if (instance.settings.AutoHook && instance.settings.EnableMinigame)
+            if (instance.settings.EnableMinigame && (instance.settings.AutoHook ||
+                (instance.settings.SkipJunkMinigame && FishingDiagnostics.IsJunk(instance.GetCurrentReelbug(__instance)))))
                 instance.pendingHook = __instance;
             return;
         }
@@ -110,8 +128,7 @@ public sealed class FishingMinigame : MonoBehaviour
             return;
 
         // The lure also handles snagged quest items. Keep their original interaction.
-        var snaggedItem = __instance.Variables.FindFsmBool("Send Snagged Item Events");
-        if (snaggedItem?.Value == true)
+        if (IsSnagged(__instance))
         {
             instance.log.LogInfo("Keeping vanilla reeling for a snagged item.");
             return;
@@ -120,6 +137,14 @@ public sealed class FishingMinigame : MonoBehaviour
         if (__instance.GetState("Attack Win") == null || __instance.GetState("Hook Fail") == null)
         {
             instance.log.LogWarning("Fishing minigame skipped: missing catch or escape state.");
+            return;
+        }
+
+        if (instance.settings.SkipJunkMinigame && FishingDiagnostics.IsJunk(instance.GetCurrentReelbug(__instance)))
+        {
+            var win = __instance.GetState("Attack Win");
+            SetActiveState(__instance, win);
+            __0 = win;
             return;
         }
 
@@ -169,12 +194,21 @@ public sealed class FishingMinigame : MonoBehaviour
         instance.selectedReelbug = candidate;
     }
 
-    private SpeciesProfile ResolveProfile(Fsm fsm)
+    private static bool IsSnagged(Fsm fsm) =>
+        fsm.Variables.FindFsmBool("Send Snagged Item Events")?.Value == true;
+
+    private Reelbug GetCurrentReelbug(Fsm fsm)
     {
         // Read the final selection after lure retries, including rolls for junk.
         var reelbug = fsm.Variables.FindFsmObject("Reelbug Reference")?.Value as Reelbug;
         if (!reelbug && selectedLure == fsm.Owner.gameObject)
             reelbug = selectedReelbug;
+        return reelbug;
+    }
+
+    private SpeciesProfile ResolveProfile(Fsm fsm)
+    {
+        var reelbug = GetCurrentReelbug(fsm);
         selectedLure = null;
         selectedReelbug = null;
 
@@ -366,7 +400,7 @@ public sealed class FishingMinigame : MonoBehaviour
             pendingHook = null;
             if (fishing == null && lure.Owner && lure.Owner.isActiveAndEnabled &&
                 lure.ActiveStateName == "Hooked" &&
-                lure.Variables.FindFsmBool("Send Snagged Item Events")?.Value != true)
+                !IsSnagged(lure))
                 lure.Event("ATTACK");
         }
         if (settings.PracticeMode && manager && manager.IsGamePaused() && fishing == null)
