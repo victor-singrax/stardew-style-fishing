@@ -34,6 +34,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
 
     private ManualLogSource log;
     private Fsm fishing;
+    private Fsm wonLure;
     private string[] practiceNames;
     private int practiceIndex;
     private int practiceRating;
@@ -99,7 +100,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
         settings = options;
         perfect?.Destroy();
         perfect = new PerfectCatch(gameObject, settings, log);
-        fishing = pendingHook = hookedLure = null;
+        fishing = pendingHook = hookedLure = wonLure = null;
         pulseLength = 0f;
         selectedLure = null;
         selectedReelbug = null;
@@ -113,6 +114,9 @@ public sealed partial class FishingMinigame : MonoBehaviour
     {
         if (instance.settings.Diagnostics) FishingDiagnostics.LogFishingState(__instance, __0);
         var state = __0?.Name;
+        // Lures are pooled. A win belongs to one cast, even if the same lure rolls the same species again.
+        if (instance.wonLure == __instance && state is "Init" or "Recycle" or "Wait Start" or "Hooked" or "Hook Fail")
+            instance.wonLure = null;
         if (state != "Set Reelbug" && state != "Hooked" && state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
             return;
         if (__instance.Name != "Control" || !__instance.Owner ||
@@ -121,17 +125,28 @@ public sealed partial class FishingMinigame : MonoBehaviour
 
         if (state == "Set Reelbug")
         {
-            if (instance.settings.FishDirectToInventory && !IsSnagged(__instance) &&
-                __instance.GetState("Recycle") is FsmState recycle)
+            // REEL also reaches this state on an empty pull. The selected reelbug is only
+            // a candidate until Attack Win marks it as hooked. Mirror the native BoolTest
+            // before bypassing the state's actions, and consume our win before Collect.
+            bool wonThisCast = instance.wonLure == __instance;
+            if (wonThisCast) instance.wonLure = null;
+            if (!instance.settings.FishDirectToInventory || IsSnagged(__instance))
+                return;
+            if (__instance.Variables.FindFsmBool("Reelbug Hooked")?.Value != true ||
+                (instance.settings.EnableMinigame && !wonThisCast))
             {
-                var fish = instance.GetCurrentReelbug(__instance);
-                var item = fish ? fish.GetCollectibleReelbug() : null;
-                if (item)
-                {
-                    item.Collect(1, true);
-                    SetActiveState(__instance, recycle);
-                    __0 = recycle;
-                }
+                if (instance.settings.Diagnostics)
+                    instance.log.LogInfo("No confirmed catch for this pull. Leaving retrieval to the game.");
+                return;
+            }
+            if (__instance.GetState("Recycle") is not FsmState recycle) return;
+            var fish = instance.GetCurrentReelbug(__instance);
+            var item = fish ? fish.GetCollectibleReelbug() : null;
+            if (item)
+            {
+                item.Collect(1, true);
+                SetActiveState(__instance, recycle);
+                __0 = recycle;
             }
             return;
         }
@@ -322,6 +337,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
     {
         var water = selectedLure == fsm.Owner.gameObject ? selectedWater : null;
         selectedWater = null;
+        wonLure = null;
         fishing = fsm;
         var reelbug = GetCurrentReelbug(fsm);
         var target = ResolveProfile(reelbug);
@@ -531,6 +547,8 @@ public sealed partial class FishingMinigame : MonoBehaviour
         fishing = null;
         if (settings.Diagnostics) log.LogInfo(won ? $"Catch meter filled after {elapsed:F1}s." : $"Catch meter emptied after {elapsed:F1}s.");
         var loot = chest.Finish(won, treasureRng);
+        // SetState can synchronously send REEL back to the lure.
+        wonLure = won && settings.FishDirectToInventory ? fsm : null;
         fsm.SetState(won ? "Attack Win" : "Hook Fail");
         if (loot.Amount > 0)
         {
