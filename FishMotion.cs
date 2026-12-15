@@ -15,7 +15,7 @@ internal sealed class FishMotion
     private readonly SpeciesProfile profile;
     private readonly float difficulty;
     private readonly float speed;
-    private float restAfter;
+    private float restAfter, hoverOffset, restHeight;
     private float start = 0.5f, target = 0.5f;
     private float departure, arrival, nextMove, leaveBottomUntil, leaveTopUntil;
 
@@ -25,12 +25,14 @@ internal sealed class FishMotion
         random = new Random(seed);
         difficulty = profile.Rating / 100f;
         this.speed = speed;
-        restAfter = ActiveDuration();
+        PlanBurst(0f);
     }
 
-    private float ActiveDuration()
+    private void PlanBurst(float from)
     {
-        return Range(1.6f, 2.4f) + difficulty * 1.4f;
+        restAfter = from + Range(3.2f, 4.2f) + difficulty * 1.6f;
+        float preferred = profile.SampleLeg(random).Height / 100f;
+        restHeight = Math.Clamp(preferred + Range(-0.16f, 0.16f), 0.04f, 0.96f);
     }
 
     private float Range(float low, float high) => low + (high - low) * (float)random.NextDouble();
@@ -40,7 +42,13 @@ internal sealed class FishMotion
         while (time >= nextMove)
             PickDestination();
 
-        if (time >= arrival) return target;
+        if (time >= arrival)
+        {
+            if (hoverOffset == 0f) return target;
+            // One gentle rise and fall, with zero velocity at both ends.
+            float phase = (time - arrival) / (nextMove - arrival);
+            return target + hoverOffset * (0.5f - 0.5f * MathF.Cos(2f * MathF.PI * phase));
+        }
         float t = (time - departure) / (arrival - departure);
         return start + (target - start) * t * t * (3f - 2f * t);
     }
@@ -60,18 +68,18 @@ internal sealed class FishMotion
         // the same edge without forcing a stop in the middle after each trip.
         if (start < 0.34f) leaveBottomUntil = departure + Range(1.6f, 2.4f);
         if (start > 0.66f) leaveTopUntil = departure + Range(1.6f, 2.4f);
-        bool avoidBottom = departure < leaveBottomUntil;
-        bool avoidTop = departure < leaveTopUntil;
+        // Approach an edge rest from open water instead of camping at the same edge.
+        bool approaching = restAfter - departure < 4.7f;
+        bool avoidBottom = departure < leaveBottomUntil || (approaching && restHeight < 0.35f);
+        bool avoidTop = departure < leaveTopUntil || (approaching && restHeight > 0.65f);
         bool detour = (avoidBottom && target < 0.37f) || (avoidTop && target > 0.63f);
-        if (detour && !resting)
+        if (resting)
+            target = restHeight;
+        else if (detour)
             target = Range(avoidBottom ? 0.39f : 0.09f, avoidTop ? 0.61f : 0.91f);
 
         target = Math.Clamp(target, 0.04f, 0.96f);
-        if (resting)
-        {
-            // Rest near the species' preferred height, clear of a parked bar at either stop.
-            target = Math.Clamp(target, Range(0.31f, 0.335f), Range(0.665f, 0.69f));
-        }
+        hoverOffset = 0f;
         float distance = Math.Abs(target - start);
         float pace = Math.Clamp(leg.Duration / 100f, 0.22f, 1.4f);
         float duration = (pace * 0.48f + distance * 0.85f) * Range(0.78f, 1.22f);
@@ -80,10 +88,14 @@ internal sealed class FishMotion
         arrival = departure + Math.Max(duration, distance / (0.75f + difficulty * 0.85f));
         if (resting)
         {
+            // Drift inward at the limits so the icon stays inside the track.
+            float drift = Range(0.022f, 0.04f);
+            bool upward = target < 0.08f || (target <= 0.92f && random.Next(2) == 0);
+            hoverOffset = upward ? drift : -drift;
             // Movement time is scaled by FishSpeed. Keep fatigue in real gameplay seconds.
             float restSeconds = 2f + (1f - difficulty) * 1.5f + Range(0f, 0.3f);
             nextMove = arrival + restSeconds * speed;
-            restAfter = nextMove + ActiveDuration();
+            PlanBurst(nextMove);
             return;
         }
 
