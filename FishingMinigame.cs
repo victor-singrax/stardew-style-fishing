@@ -41,6 +41,11 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D frameTexture;
     private Texture2D windowTexture;
     private Texture2D areaWindow;
+    private Texture2D clippedWindow;
+    private Color32[] classicPixels, regionalPixels, clippedPixels;
+    private int[] firstRow, lastRow;
+    private int cachedTop = -1, cachedHeight;
+    private bool cachedRegional;
     private Texture2D reelbugTexture;
     private Texture2D lavaIcon;
     private Texture2D lifebloodIcon;
@@ -67,6 +72,7 @@ public sealed class FishingMinigame : MonoBehaviour
         frameTexture = LoadArt("Frame");
         windowTexture = LoadArt("Window");
         areaWindow = CreateWindowMask(windowTexture);
+        PrepareWindowClip();
         reelbugTexture = LoadArt("Reelbug");
         lavaIcon = LoadArt("ReelbugLava");
         lifebloodIcon = LoadArt("ReelbugLifeblood");
@@ -561,7 +567,14 @@ public sealed class FishingMinigame : MonoBehaviour
             dim.a = settings.DimOpacity;
             var inactive = regional ? new Color(0.82f, 0.82f, 0.82f, dim.a) : dim;
             var windowTint = hudColors.Window * Color.Lerp(inactive, Color.white, alignmentLight);
-            Draw(regional ? areaWindow : windowTexture, new Rect(37, barTop, 66, barHeight), windowTint);
+            // Extend only the outer edge near each stop. The inner edge stays aligned with the hitbox.
+            float topExtension = 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(101f, 80f, barTop));
+            float bottomExtension = 14f * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(419f, 440f, barTop + barHeight));
+            var windowBounds = new Rect(37, barTop - topExtension, 66, barHeight + topExtension + bottomExtension);
+            var window = topExtension + bottomExtension > 0f
+                ? ClipWindow(windowBounds, regional)
+                : regional ? areaWindow : windowTexture;
+            Draw(window, windowBounds, windowTint);
 
             var fishTint = settings.MarkerTint * (won ? Color.white : Color.Lerp(Color.white, dim, pulse));
             var fishDrift = (won ? -settings.WinLift : settings.EscapeDrop) * exit;
@@ -686,6 +699,69 @@ public sealed class FishingMinigame : MonoBehaviour
         return texture;
     }
 
+    private void PrepareWindowClip()
+    {
+        int width = windowTexture.width;
+        classicPixels = windowTexture.GetPixels32();
+        regionalPixels = areaWindow.GetPixels32();
+        clippedPixels = new Color32[classicPixels.Length];
+        clippedWindow = new Texture2D(width, windowTexture.height, TextureFormat.RGBA32, true)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Trilinear,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+
+        // Artwork is authored at 3x. Walk from inside the track to the first
+        // opaque trim or transparent pixel in each column, including the diamonds.
+        var frame = frameTexture.GetPixels32();
+        firstRow = new int[width];
+        lastRow = new int[width];
+        for (int x = 0; x < width; x++)
+        {
+            bool Interior(int y)
+            {
+                var pixel = frame[(frameTexture.height - 1 - y) * frameTexture.width + 37 * 3 + x];
+                return pixel.a > 220 && pixel.r < 110 && pixel.b > pixel.r + 5;
+            }
+            int top = 80 * 3 - 1, bottom = 440 * 3;
+            while (top >= 66 * 3 && Interior(top)) top--;
+            while (bottom < 454 * 3 && Interior(bottom)) bottom++;
+            firstRow[x] = top + 1;
+            lastRow[x] = bottom;
+        }
+        frameTexture.Apply(false, true);
+        areaWindow.Apply(false, true);
+        windowTexture.Apply(false, true);
+    }
+
+    private Texture2D ClipWindow(Rect bounds, bool regional)
+    {
+        int top = Mathf.RoundToInt(bounds.y * 3);
+        int height = Mathf.RoundToInt(bounds.height * 3);
+        if (cachedTop == top && cachedHeight == height && cachedRegional == regional)
+            return clippedWindow;
+
+        cachedTop = top;
+        cachedHeight = height;
+        cachedRegional = regional;
+        int width = clippedWindow.width, rows = clippedWindow.height;
+        var source = regional ? regionalPixels : classicPixels;
+        System.Array.Copy(source, clippedPixels, source.Length);
+        for (int x = 0; x < width; x++)
+        {
+            int above = Mathf.Clamp(Mathf.CeilToInt((firstRow[x] - top) * (float)rows / height), 0, rows);
+            int below = Mathf.Clamp(Mathf.CeilToInt((top + height - lastRow[x]) * (float)rows / height), 0, rows);
+            for (int y = 0; y < above; y++)
+                clippedPixels[(rows - 1 - y) * width + x].a = 0;
+            for (int y = 0; y < below; y++)
+                clippedPixels[y * width + x].a = 0;
+        }
+        clippedWindow.SetPixels32(clippedPixels);
+        clippedWindow.Apply();
+        return clippedWindow;
+    }
+
     private static Texture2D CreateWindowMask(Texture2D source)
     {
         // Preserve the silk trim and strengthen the translucent center for regional tints.
@@ -703,7 +779,7 @@ public sealed class FishingMinigame : MonoBehaviour
             hideFlags = HideFlags.HideAndDontSave
         };
         mask.SetPixels32(pixels);
-        mask.Apply(true, true);
+        mask.Apply(true, false);
         return mask;
     }
 
@@ -720,7 +796,7 @@ public sealed class FishingMinigame : MonoBehaviour
             filterMode = FilterMode.Trilinear,
             hideFlags = HideFlags.HideAndDontSave
         };
-        if (!ImageConversion.LoadImage(texture, buffer.ToArray(), name != "Window"))
+        if (!ImageConversion.LoadImage(texture, buffer.ToArray(), name != "Window" && name != "Frame"))
         {
             Destroy(texture);
             throw new System.IO.InvalidDataException($"Could not load fishing artwork: {name}");
@@ -736,6 +812,7 @@ public sealed class FishingMinigame : MonoBehaviour
         Destroy(frameTexture);
         Destroy(windowTexture);
         Destroy(areaWindow);
+        Destroy(clippedWindow);
         if (iconSurface) Destroy(iconSurface);
         if (iconMaterial) Destroy(iconMaterial);
         Destroy(reelbugTexture);
