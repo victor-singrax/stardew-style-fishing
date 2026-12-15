@@ -53,7 +53,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
     private Texture2D reelbugTexture;
     private Texture2D lavaIcon;
     private Texture2D lifebloodIcon;
-    private Fsm pendingHook;
+    private Fsm pendingHook, casterHook;
     private Sprite speciesIcon;
     private RenderTexture iconSurface;
     private Material iconMaterial;
@@ -96,7 +96,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
         settings = options;
         perfect?.Destroy();
         perfect = new PerfectCatch(gameObject, settings, log);
-        fishing = pendingHook = hookedLure = wonLure = null;
+        fishing = pendingHook = casterHook = hookedLure = wonLure = null;
         pulseLength = 0f;
         selectedLure = null;
         selectedReelbug = null;
@@ -110,6 +110,12 @@ public sealed partial class FishingMinigame : MonoBehaviour
     {
         if (instance.settings.Diagnostics) FishingDiagnostics.LogFishingState(__instance, __0);
         var state = __0?.Name;
+        if (state == "Caster Hook")
+        {
+            if (instance.settings.EnableMinigame && instance.settings.AutoHook)
+                instance.casterHook = __instance;
+            return;
+        }
         // Lures are pooled. A win belongs to one cast, even if the same lure rolls the same species again.
         if (instance.wonLure == __instance && state is "Init" or "Recycle" or "Wait Start" or "Hooked" or "Hook Fail")
             instance.wonLure = null;
@@ -155,9 +161,8 @@ public sealed partial class FishingMinigame : MonoBehaviour
                 instance.hookedLure = __instance;
                 instance.Pulse(0.105f, 0.68f, 0.18f);
             }
-            // Let the lure finish its bite effects before sending the normal pull event.
-            if (instance.settings.EnableMinigame && instance.settings.AutoHook &&
-                !instance.ShouldSkipJunk(__instance))
+            // Skipping junk changes how Attack resolves, not whether we initiate the pull.
+            if (instance.settings.EnableMinigame && instance.settings.AutoHook && !IsSnagged(__instance))
                 instance.pendingHook = __instance;
             return;
         }
@@ -444,6 +449,28 @@ public sealed partial class FishingMinigame : MonoBehaviour
         else exitRemaining = Mathf.Max(0f, exitRemaining - Time.unscaledDeltaTime);
     }
 
+    private void TryAutoHook()
+    {
+        var lure = pendingHook;
+        if (fishing != null || !lure.Owner || !lure.Owner.isActiveAndEnabled ||
+            lure.ActiveStateName != "Hooked" || IsSnagged(lure))
+        {
+            pendingHook = casterHook = null;
+            return;
+        }
+
+        // The lure may finish junk in one hit. Send the player's REEL event so the
+        // caster enters its attack state before the lure sends ATTACK WIN back.
+        var caster = casterHook;
+        if (caster == null || !caster.Owner || !caster.Owner.isActiveAndEnabled ||
+            caster.ActiveStateName != "Caster Hook" ||
+            caster.Variables.FindFsmGameObject("Linecaster Lure")?.Value != lure.Owner.gameObject)
+            return;
+
+        pendingHook = casterHook = null;
+        caster.Event("REEL");
+    }
+
     private void Update()
     {
         var manager = GameManager.SilentInstance;
@@ -451,14 +478,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
             hookedLure.ActiveStateName != "Hooked"))
             hookedLure = null;
         if (pendingHook != null && manager && !manager.IsGamePaused())
-        {
-            var lure = pendingHook;
-            pendingHook = null;
-            if (fishing == null && lure.Owner && lure.Owner.isActiveAndEnabled &&
-                lure.ActiveStateName == "Hooked" &&
-                !IsSnagged(lure))
-                lure.Event("ATTACK");
-        }
+            TryAutoHook();
         if (settings.PracticeMode && manager && manager.IsGamePaused() && fishing == null)
         {
             if (practiceOpen || (Input.GetKeyDown(KeyCode.F8) && manager.IsGameplayScene()))

@@ -14,7 +14,7 @@ internal static class FishingMenuPortuguese
     {
         if (!Active) return (label, section == "Paths" ? "Height:duration pairs. End at 50." : key switch
         {
-            "AutoHook" => "Start the minigame on a bite. You still reel in the fish.",
+            "AutoHook" => "Hook fish and junk automatically. You still play the minigame.",
             "ShowReelbugIcon" => "Show the species icon instead of the lure icon when available.",
             "PreferUncaughtReelbugs" => "Favor uncaught species in the current fishing pool.",
             "AllReelbugsInAnyWater" => "Give all species equal odds in any area with any lure.",
@@ -87,10 +87,10 @@ internal static class FishingMenuPortuguese
         ["PreferUncaughtReelbugs"] = ("Priorizar peixes novos", "Dá preferência a espécies que você ainda não pescou no conjunto atual."),
         ["AllReelbugsInAnyWater"] = ("Peixes em qualquer água", "Todas as espécies têm chances iguais em qualquer área e com qualquer isca."),
         ["EnableMinigame"] = ("Ativar minigame", "Troca o recolhimento padrão pelo minigame de pesca."),
-        ["SkipJunkMinigame"] = ("Pular minigame para lixo", "Puxe o lixo sem iniciar o minigame."),
+        ["SkipJunkMinigame"] = ("Pular minigame para lixo", "Pula o minigame para lixo. Com a fisgada automática, recolhe sozinho."),
         ["RemoveJunk"] = ("Remover lixo", "Exclui o lixo do sorteio de pesca."),
         ["FishDirectToInventory"] = ("Peixe direto pro inventário", "Envia o peixe capturado ao inventário e pula o recolhimento."),
-        ["AutoHook"] = ("Fisgada automática", "Abre o minigame ao fisgar um peixe. Você ainda precisa capturá-lo."),
+        ["AutoHook"] = ("Fisgada automática", "Fisga peixes e lixo automaticamente. Você ainda joga o minigame."),
         ["ShowReelbugIcon"] = ("Mostrar ícone do peixe", "Mostra o ícone da espécie. Se ele estiver indisponível, usa o marcador habitual."),
         ["Mode"] = ("Modo", "Espécies têm movimentos e dificuldades próprios. Clássico usa um padrão único."),
         ["LinecasterCatalog"] = ("Catálogo no Linhador", "Selecione o Linhador no inventário e pressione Pause ou F6. Requer AssetHelper."),

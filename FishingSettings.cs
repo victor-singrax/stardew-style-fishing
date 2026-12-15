@@ -103,13 +103,13 @@ internal sealed class FishingSettings
         EnableMinigame = file.Bind(ConfigLayout.Optional, "EnableMinigame", true,
             "Replace vanilla reeling with the fishing minigame. Other fishing features remain available when disabled.").Value;
         SkipJunkMinigame = file.Bind(ConfigLayout.Optional, "SkipJunkMinigame", true,
-            "Reel in junk with the normal pull input and skip the minigame. Requires EnableMinigame.").Value;
+            "Skip the minigame for junk. AutoHook also reels it in automatically. Requires EnableMinigame.").Value;
         RemoveJunk = file.Bind(ConfigLayout.Optional, "RemoveJunk", false,
             "Exclude junk from fishing rolls.").Value;
         FishDirectToInventory = file.Bind(ConfigLayout.Optional, "FishDirectToInventory", false,
             "Send successfully caught fish straight to the inventory, skipping the normal retrieval.").Value;
         AutoHook = file.Bind(ConfigLayout.Optional, "AutoHook", false,
-            "Start the minigame automatically on a real bite. You still need to reel in the fish. Requires EnableMinigame.").Value;
+            "Automatically hook fish and junk. You still need to win any active minigame. Requires EnableMinigame.").Value;
         ShowReelbugIcon = file.Bind(ConfigLayout.Optional, "ShowReelbugIcon", false,
             "Show the hooked species using its in-game collection icon. Overrides LureIcons. Uses the usual marker only when the species icon is unavailable.").Value;
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
