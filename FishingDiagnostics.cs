@@ -7,7 +7,7 @@ using HutongGames.PlayMaker;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.1.0")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.2.0")]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
@@ -25,6 +25,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
         Patch(harmony, getReelbug, nameof(LogCandidate), prefix: false);
         Logger.LogInfo("Fishing diagnostics enabled.");
+        gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger);
     }
 
     private void Patch(Harmony harmony, MethodInfo target, string callback, bool prefix)

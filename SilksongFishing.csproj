@@ -9,5 +9,7 @@
     <Reference Include="UnityEngine.CoreModule" HintPath="$(SilksongManaged)/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(SilksongManaged)/UnityEngine.dll" Private="false" />
     <Reference Include="PlayMaker" HintPath="$(SilksongManaged)/PlayMaker.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(SilksongManaged)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(SilksongManaged)/UnityEngine.IMGUIModule.dll" Private="false" />
   </ItemGroup>
 </Project>

@@ -1,8 +1,8 @@
 # Silksong Fishing
 
-A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. The planned minigame starts when a reelbug bites. Hold the reel button to raise a vertical bar and release it to lower the bar. Keep the reelbug inside the bar to make progress toward the catch.
+A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Version 0.2.0 is a playable prototype. Wait for a reelbug to bite, then press the reel button once to start the minigame. Hold the button to raise the bar and release it to lower it. Keep the reelbug marker inside the bar until the catch meter fills. The reelbug escapes if the meter empties or if the round reaches 20 seconds.
 
-Version 0.1.0 is a diagnostics plugin. It logs fishing-related state transitions and reelbug selection to the BepInEx log. The original diagnostics build was verified to load on native Linux.
+Version 0.1.0 is a diagnostics plugin. It logs fishing-related state transitions and reelbug selection to the BepInEx log. The diagnostics build was verified on native Linux. The full minigame still needs an in-game test of both outcomes.
 
 ## Build
 
@@ -14,4 +14,4 @@ dotnet build -c Release -p:BepInExCore="/path/to/BepInEx/core" -p:SilksongManage
 
 ## Test
 
-Install [BepInEx for Silksong](https://github.com/silksong-modding/BepInExPack-Silksong), then copy `bin/Release/netstandard2.1/SilksongFishing.dll` to `BepInEx/plugins/SilksongFishing/`. Launch the game through BepInEx, fish with the Linecaster, and look for `Silksong Fishing` in `BepInEx/LogOutput.log`.
+Install [BepInEx for Silksong](https://github.com/silksong-modding/BepInExPack-Silksong), then copy `bin/Release/netstandard2.1/SilksongFishing.dll` to `BepInEx/plugins/SilksongFishing/`. Launch the game through BepInEx, fish with the Linecaster, and check the minigame result. For diagnostics, look for `Silksong Fishing` in `BepInEx/LogOutput.log`.
