@@ -27,6 +27,7 @@ internal static class FishingConfigMenu
             {
                 if (!AtTitle()) return;
                 MenuScreenNavigation.Show(root ??= CreateRoot(config));
+                UnityEngine.Debug.Log("Stardew-Style Fishing configuration opened from the main menu.");
             };
             return button;
         });
@@ -35,7 +36,7 @@ internal static class FishingConfigMenu
     private static bool AtTitle()
     {
         var manager = GameManager.SilentInstance;
-        return manager && manager.IsTitleScreenScene();
+        return manager && manager.IsMenuScene();
     }
 
     private static SimpleMenuScreen CreateRoot(ConfigFile config)
