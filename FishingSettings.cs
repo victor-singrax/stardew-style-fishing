@@ -103,16 +103,16 @@ internal sealed class FishingSettings
         Difficulty = Number("Fishing", "DifficultyMultiplier", 1, 0.05f, 10,
             "Gain is divided by this number and loss is multiplied by it. Use 0.75 for easier, 1 for standard, 1.25 for harder.");
         Gain = Number("Fishing", "GainPerSecond", 27, 0.1f, 100, "Base percentage points gained per second.") / 100;
-        Loss = Number("Fishing", "LossPerSecond", 16, 0, 100, "Base percentage points lost per second. Zero disables loss.") / 100;
+        Loss = Number("Fishing", "LossPerSecond", 17, 0, 100, "Base percentage points lost per second. Zero disables loss.") / 100;
         Window = Number("Fishing", "CatchWindow", 30, 5, 100, "Base window height as a percentage of the track.") / 200;
         Rise = Number("Fishing", "RiseSpeed", 65, 1, 500, "Track percentage per second while holding the button.") / 100;
         Fall = Number("Fishing", "FallSpeed", 52, 1, 500, "Track percentage per second while released.") / 100;
         BarStart = Number("Fishing", "StartingHeight", 50, 0, 100, "Initial player window center, measured from the bottom.") / 100;
         MovementSpeed = Number("Fishing", "FishSpeed", 1, 0.05f, 5, "Movement speed multiplier for both modes.");
 
-        GainSpread = Number("Species", "GainVariation", 9, 0, 100, "Gain adjustment at rating 0 or 100 in percentage points per second.") / 100;
-        LossSpread = Number("Species", "LossVariation", 2.3f, 0, 100, "Loss adjustment at rating 0 or 100 in percentage points per second.") / 100;
-        WindowSpread = Number("Species", "WindowVariation", 4.6f, 0, 100, "Window height adjustment at rating 0 or 100 in percentage points.") / 200;
+        GainSpread = Number("Species", "GainVariation", 7, 0, 100, "Gain adjustment at rating 0 or 100 in percentage points per second.") / 100;
+        LossSpread = Number("Species", "LossVariation", 3, 0, 100, "Loss adjustment at rating 0 or 100 in percentage points per second.") / 100;
+        WindowSpread = Number("Species", "WindowVariation", 4, 0, 100, "Window height adjustment at rating 0 or 100 in percentage points.") / 200;
         Amplitude = Number("Classic", "MainAmplitude", 23, 0, 50, "Main wave amplitude in track percent.") / 100;
         Frequency = Number("Classic", "MainFrequency", 1.65f, 0, 20, "Main wave speed in radians per second.");
         Ripple = Number("Classic", "RippleAmplitude", 12, 0, 50, "Secondary wave amplitude in track percent.") / 100;

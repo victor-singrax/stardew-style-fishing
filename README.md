@@ -57,11 +57,11 @@ Mode = Species
 StartingProgress = 30
 DifficultyMultiplier = 1
 GainPerSecond = 27
-LossPerSecond = 16
+LossPerSecond = 17
 CatchWindow = 30
 ```
 
-The meter starts at 30% in both modes. The multiplier divides gain and multiplies loss after species adjustments. For example, Classic at 0.75 gains 36 percentage points per second and loses 12. At 1.25 it gains 21.6 and loses 20. The multiplier leaves movement and window size alone.
+The meter starts at 30% in both modes. The multiplier divides gain and multiplies loss after species adjustments. For example, Classic at 0.75 gains 36 percentage points per second and loses 12.75. At 1.25 it gains 21.6 and loses 21.25. The multiplier leaves movement and window size alone.
 
 - **Fishing** controls starting progress, meter rates, window height, starting position, rise and fall speeds, and fish speed.
 - **Classic** controls both waves that drive the shared movement.
