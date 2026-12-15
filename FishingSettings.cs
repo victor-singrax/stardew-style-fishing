@@ -65,6 +65,8 @@ internal sealed class FishingSettings
     internal readonly Color FrameTint, MarkerTint, WindowTint, DimTint, MeterTint, GlowTint;
     internal readonly bool Diagnostics;
     internal readonly bool PracticeMode;
+    internal readonly bool PerfectEnabled, ShowIndicator, ShowPerfectText, PerfectParticles, PerfectSound;
+    internal readonly float GracePeriod, SoundVolume;
 
     internal FishingSettings(ConfigFile file)
     {
@@ -118,6 +120,15 @@ internal sealed class FishingSettings
         Frequency = Number("Classic", "MainFrequency", 1.65f, 0, 20, "Main wave speed in radians per second.");
         Ripple = Number("Classic", "RippleAmplitude", 12, 0, 50, "Secondary wave amplitude in track percent.") / 100;
         RippleFrequency = Number("Classic", "RippleFrequency", 3.2f, 0, 20, "Secondary wave speed in radians per second.");
+
+        const string perfect = "Perfect Catch";
+        PerfectEnabled = file.Bind(perfect, "Enabled", true, "Celebrate perfect catches in fishing and practice.").Value;
+        GracePeriod = Number(perfect, "GracePeriod", 0.15f, 0f, 5f, "Total seconds allowed outside the catch window per round.");
+        ShowIndicator = file.Bind(perfect, "ShowIndicator", true, "Show a golden diamond while a perfect catch is possible.").Value;
+        ShowPerfectText = file.Bind(perfect, "ShowText", true, "Show Perfect! above the HUD on a perfect catch.").Value;
+        PerfectParticles = file.Bind(perfect, "Particles", true, "Show silk sparks on a perfect catch.").Value;
+        PerfectSound = file.Bind(perfect, "Sound", true, "Play a two-note chime on a perfect catch.").Value;
+        SoundVolume = Number(perfect, "SoundVolume", 0.7f, 0f, 1f, "Perfect catch chime volume.");
 
         theme = file.Bind("HUD", "Theme", HudTheme.Area,
             "Area uses the current map zone for the track and catch window. Classic uses the same Colors settings everywhere.").Value;

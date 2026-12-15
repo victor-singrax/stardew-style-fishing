@@ -46,6 +46,10 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D lifebloodIcon;
     private Texture2D activeIcon;
     private Texture2D glintTexture;
+    private PerfectCatch perfect;
+    private Texture2D diamond;
+    private float exitDuration;
+    private bool perfectWin;
     private float exitRemaining;
     private float alignmentLight;
     private float elapsed;
@@ -68,7 +72,10 @@ public sealed class FishingMinigame : MonoBehaviour
             lifebloodIcon = LoadArt("ReelbugLifeblood");
         }
         glintTexture = LoadArt("Glint");
-        if (settings.LureMeterEffects)
+        perfect = new PerfectCatch(gameObject, settings, log);
+        if (settings.PerfectEnabled && settings.ShowIndicator)
+            diamond = LoadArt("Perfect");
+        if (settings.LureMeterEffects || settings.PerfectEnabled)
             halo = CreateHalo();
         instance = this;
         var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
@@ -203,6 +210,8 @@ public sealed class FishingMinigame : MonoBehaviour
         bar = Mathf.Clamp(settings.BarStart, halfBar, 1f - halfBar);
         fish = 0.5f;
         progress = settings.Start;
+        perfectWin = false;
+        perfect.Reset();
         if (!practicing) log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
     }
 
@@ -321,6 +330,7 @@ public sealed class FishingMinigame : MonoBehaviour
             settings.Ripple * Mathf.Sin(time * settings.RippleFrequency));
         var aligned = Mathf.Abs(fish - bar) <= halfBar;
         alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, settings.LightTime > 0 ? dt / settings.LightTime : 1f);
+        perfect.Track(aligned, dt);
         if (practicing && aligned) alignedSeconds += dt;
         var rate = aligned ? gain : -loss;
         progress = Mathf.Clamp01(progress + rate * dt);
@@ -328,12 +338,17 @@ public sealed class FishingMinigame : MonoBehaviour
             return;
 
         // Let the game resolve the catch immediately while the HUD fades independently.
-        exitRemaining = settings.FadeOut;
         var won = progress >= 1f;
+        perfectWin = won && perfect.Eligible;
+        exitDuration = perfectWin ? Mathf.Max(0.9f, settings.FadeOut) : settings.FadeOut;
+        exitRemaining = exitDuration;
+        if (perfectWin)
+            perfect.Celebrate(practicing);
         if (practicing)
         {
             practicing = false;
-            practiceResult = $"{(won ? "Caught" : "Escaped")}   {elapsed:F1}s   {alignedSeconds / elapsed:P0} on target";
+            var result = perfectWin && settings.ShowPerfectText ? "Perfect!" : won ? "Caught" : "Escaped";
+            practiceResult = $"{result}   {elapsed:F1}s   {alignedSeconds / elapsed:P0} on target";
             log.LogInfo($"Practice {practiceNames[practiceIndex]} ({practiceRating}): {practiceResult}");
             return;
         }
@@ -372,10 +387,11 @@ public sealed class FishingMinigame : MonoBehaviour
             return;
 
         var entrance = settings.FadeIn > 0 ? Mathf.SmoothStep(0f, 1f, elapsed / settings.FadeIn) : 1f;
-        var exit = fishing == null && !practicing ? 1f - exitRemaining / settings.FadeOut : 0f;
+        var exit = fishing == null && !practicing ? 1f - exitRemaining / exitDuration : 0f;
         var won = progress >= 1f;
         var pulse = Mathf.Sin(exit * Mathf.PI);
-        var fade = settings.Opacity * entrance * (1f - Mathf.SmoothStep(0f, 1f, exit));
+        var fadeTime = perfectWin ? Mathf.InverseLerp(0.45f, 1f, exit) : exit;
+        var fade = settings.Opacity * entrance * (1f - Mathf.SmoothStep(0f, 1f, fadeTime));
         var scale = Mathf.Min(Screen.height / 1080f, Screen.width / 900f);
         scale *= settings.Scale * Mathf.Lerp(settings.EntryScale, 1f, entrance);
         var drift = settings.EntryDrift * (1f - entrance) + (won ? settings.WinDrift : settings.EscapeDrift) * exit;
@@ -464,6 +480,53 @@ public sealed class FishingMinigame : MonoBehaviour
                 Draw(glintTexture, new Rect(119 - 18 * size, tip - 16 * size, 36 * size, 32 * size),
                     glint * new Color(1f, 1f, 1f, Mathf.Clamp01(glow * settings.Glow)));
             }
+
+            if (diamond && perfect.Indicator > 0f)
+            {
+                float strength = perfect.Indicator;
+                Draw(halo, new Rect(51, 11, 38, 40), new Color(1f, 0.67f, 0.1f, strength * 0.7f));
+                Draw(diamond, new Rect(61, 17, 18, 28), new Color(1f, 1f, 1f, strength));
+            }
+            if (perfectWin)
+            {
+                float sweep = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(exit * 1.8f));
+                float y = Mathf.Lerp(451, 66, sweep);
+                var gold = new Color(1f, 0.77f, 0.24f, Mathf.Sin(sweep * Mathf.PI));
+                foreach (int x in new[] { 38, 102 })
+                {
+                    Draw(halo, new Rect(x - 17, y - 72, 34, 144), gold);
+                    Draw(glintTexture, new Rect(x - 17, y - 15, 34, 30), gold);
+                }
+                if (settings.PerfectParticles)
+                {
+                    for (int i = 0; i < 16; i++)
+                    {
+                        float t = Mathf.Clamp01((exit - (i % 4) * 0.045f) * 1.2f);
+                        float side = i % 2 == 0 ? -1 : 1;
+                        float x = 70 + side * (32 + (45 + i % 5 * 11) * (2 * t - t * t));
+                        float py = 58 + i * 25 - 100 * t + 12 * Mathf.Sin(i + 5 * t);
+                        float alpha = Mathf.Sin(t * Mathf.PI);
+                        Draw(halo, new Rect(x - 1.8f, py - 9, 3.6f, 18), new Color(1f, 0.91f, 0.62f, alpha));
+                        Draw(glintTexture, new Rect(x - 7, py - 6, 14, 12), new Color(1, 1, 1, alpha));
+                    }
+                }
+                if (settings.ShowPerfectText)
+                {
+                    var title = new GUIStyle(GUI.skin.label)
+                    {
+                        alignment = TextAnchor.MiddleCenter,
+                        fontSize = Mathf.Max(12, Mathf.RoundToInt(28 * scale)),
+                        fontStyle = FontStyle.Bold
+                    };
+                    title.normal.textColor = Color.white;
+                    float left = Mathf.Clamp(origin.x + 70 * scale - 90 * scale, 0, Screen.width - 180 * scale);
+                    var rect = new Rect(left, Mathf.Max(0, origin.y - (40 + 14 * exit) * scale), 180 * scale, 40 * scale);
+                    GUI.color = new Color(0.08f, 0.04f, 0.01f, fade);
+                    GUI.Label(new Rect(rect.x + scale, rect.y + 2 * scale, rect.width, rect.height), "Perfect!", title);
+                    GUI.color = new Color(1f, 0.88f, 0.46f, fade);
+                    GUI.Label(rect, "Perfect!", title);
+                }
+            }
         }
         finally
         {
@@ -537,6 +600,8 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void OnDestroy()
     {
+        perfect?.Destroy();
+        if (diamond) Destroy(diamond);
         Destroy(glintTexture);
         if (halo) Destroy(halo);
         Destroy(frameTexture);

@@ -70,6 +70,12 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 - **Logging** controls detailed fishing state traces.
 - **HUD** and **Colors** control positioning, scale, opacity, transitions, meter corners, glow and artwork tints.
 
+## Perfect catches
+
+A gold diamond above the track indicates that a perfect catch is still possible. The default allowance is 0.15 seconds **total** outside the window, including separate slips. Once that allowance is exceeded, the diamond fades. A perfect win triggers a gold sweep, silk sparks, a short "Perfect!" label and two ascending chimes. The effect is cosmetic and works in practice too.
+
+Under `[Perfect Catch]`, use `Enabled` to toggle the feature or `GracePeriod` to adjust the allowance in seconds. Set it to zero for strict tracking. Toggle `ShowIndicator`, `ShowText`, `Particles` and `Sound` independently. `SoundVolume` ranges from 0 to 1 and defaults to 0.7.
+
 ## Fishing practice
 
 Practice is off by default. Set `PracticeMode = true` under `[Debug]` and restart the game. Pause during gameplay and press **F8** to open practice. Page Up and Page Down cycle through the 60 configured species in rating order. Type a rating from 0 to 100 or adjust it with + and - (hold Shift for steps of ten). Home restores that species’ configured rating. The selected path stays fixed when adjusting the rating.
