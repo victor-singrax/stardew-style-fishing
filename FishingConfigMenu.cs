@@ -68,7 +68,10 @@ internal static class FishingConfigMenu
     {
         foreach (string section in sections)
         {
-            var entries = config.Keys.Where(key => key.Section == section).Select(key => config[key]).ToArray();
+            var sectionEntries = config.Keys.Where(key => key.Section == section).Select(key => config[key]);
+            if (section == ConfigLayout.Optional)
+                sectionEntries = sectionEntries.OrderByDescending(entry => entry.DefaultValue is true);
+            var entries = sectionEntries.ToArray();
             string title = section == ConfigLayout.Optional ? "Quality of Life" : section;
             screen.Add(Link(title, () => Page(title, entries, 0)));
         }
@@ -131,7 +134,7 @@ internal static class FishingConfigMenu
                 (string value, out string text) => { text = value; return true; },
                 entry.GetSerializedValue());
             model.OnValueChanged += value => { if (AtTitle()) entry.SetSerializedValue(value); };
-            var input = new TextInput<string>(label, model, description);
+            var input = new TextInput<string>(label, model, WithDefault(description, TomlTypeConverter.ConvertToString(entry.DefaultValue, type)));
             input.InputField.SetTextWithoutNotify(entry.GetSerializedValue());
             FitDescription(input.DescriptionText);
             screen.Add(input);
@@ -142,11 +145,19 @@ internal static class FishingConfigMenu
     }
     private static void AddChoice<T>(SimpleMenuScreen screen, ConfigEntryBase entry, string label, string description, ListChoiceModel<T> choice)
     {
+        choice.SetValue((T)entry.DefaultValue);
+        description = WithDefault(description, choice.DisplayString().Localized);
         choice.SetValue((T)entry.BoxedValue);
         choice.OnValueChanged += value => { if (AtTitle()) entry.BoxedValue = value; };
         var element = new ChoiceElement<T>(label, choice, description);
         FitDescription(element.DescriptionText);
         screen.Add(element);
+    }
+
+    private static string WithDefault(string description, string value)
+    {
+        string prefix = FishingMenuPortuguese.Active ? "Padrão:" : "Default:";
+        return $"{description} {prefix} {value}".TrimStart();
     }
 
     private static void FitDescription(UnityEngine.UI.Text text)
