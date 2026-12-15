@@ -124,7 +124,7 @@ internal sealed class FishingSettings
         const string perfect = "Perfect Catch";
         PerfectEnabled = file.Bind(perfect, "Enabled", true, "Celebrate perfect catches in fishing and practice.").Value;
         InitialGracePeriod = Number(perfect, "InitialGracePeriod", 0.5f, 0f, 5f, "Ignore misses during these opening seconds when judging a perfect catch.");
-        GracePeriod = Number(perfect, "GracePeriod", 0.15f, 0f, 5f, "Total seconds allowed outside the catch window after the opening grace period.");
+        GracePeriod = Number(perfect, "GracePeriod", 0.15f, 0f, 5f, "Maximum seconds per uninterrupted miss. Returning within this time resets the timer. Longer misses permanently break Perfect for this catch.");
         ShowPerfectText = file.Bind(perfect, "ShowText", true, "Show Perfect! above the HUD on a perfect catch.").Value;
         PerfectParticles = file.Bind(perfect, "Particles", true, "Show silk sparks on a perfect catch.").Value;
         PerfectSound = file.Bind(perfect, "Sound", true, "Play a native item pickup sound on a perfect catch.").Value;

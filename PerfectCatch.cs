@@ -44,8 +44,15 @@ internal sealed class PerfectCatch
 
     internal void Track(bool aligned, float elapsed, float dt)
     {
+        if (!Eligible) return;
+        if (aligned)
+        {
+            outside = 0f;
+            return;
+        }
+
         // Count only the part of a frame that falls after the opening grace period.
-        if (!aligned && elapsed > settings.InitialGracePeriod)
+        if (elapsed > settings.InitialGracePeriod)
             outside += Mathf.Min(dt, elapsed - settings.InitialGracePeriod);
     }
 
