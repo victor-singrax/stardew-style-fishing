@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using BepInEx.Configuration;
 using Silksong.ModMenu;
 using Silksong.ModMenu.Elements;
@@ -81,18 +82,16 @@ internal static class FishingConfigMenu
         foreach (var entry in entries.Skip(offset).Take(PageSize))
         {
             var type = entry.SettingType;
-            var label = entry.Definition.Key;
+            var label = Regex.Replace(entry.Definition.Key, @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
             var description = entry.Description.Description;
-            if (type == typeof(bool) || type.IsEnum)
+            if (type == typeof(bool))
             {
-                var values = type == typeof(bool) ? new List<object> { false, true } :
-                    Enum.GetValues(type).Cast<object>().ToList();
-                var choice = new ListChoiceModel<object>(values);
-                choice.SetValue(entry.BoxedValue);
-                choice.OnValueChanged += value => { if (AtTitle()) entry.BoxedValue = value; };
-                var element = new ChoiceElement<object>(label, choice, description);
-                FitDescription(element.DescriptionText);
-                screen.Add(element);
+                AddChoice(screen, entry, label, ChoiceModels.ForBool());
+                continue;
+            }
+            if (type.IsEnum)
+            {
+                AddChoice(screen, entry, label, new ListChoiceModel<object>(Enum.GetValues(type).Cast<object>().ToList()));
                 continue;
             }
 
@@ -130,6 +129,15 @@ internal static class FishingConfigMenu
             screen.Add(Link("Next Page", () => Page(title, entries, offset + PageSize)));
         return screen;
     }
+    private static void AddChoice<T>(SimpleMenuScreen screen, ConfigEntryBase entry, string label, ListChoiceModel<T> choice)
+    {
+        choice.SetValue((T)entry.BoxedValue);
+        choice.OnValueChanged += value => { if (AtTitle()) entry.BoxedValue = value; };
+        var element = new ChoiceElement<T>(label, choice, entry.Description.Description);
+        FitDescription(element.DescriptionText);
+        screen.Add(element);
+    }
+
     private static void FitDescription(UnityEngine.UI.Text text)
     {
         var rect = text.rectTransform;
