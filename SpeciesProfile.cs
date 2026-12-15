@@ -29,9 +29,9 @@ internal sealed class SpeciesProfile
 
     internal static void Configure(ConfigFile file, Action<string> warn)
     {
-        foreach (var name in Profiles.Keys.ToArray())
+        foreach (var name in Defaults.Keys)
         {
-            var original = Profiles[name];
+            var original = Defaults[name];
             var rating = file.Bind("Ratings", name, original.Rating, new ConfigDescription(
                 "Higher ratings narrow the window, reduce gain and increase loss.",
                 new AcceptableValueRange<int>(0, 100)));
@@ -47,7 +47,7 @@ internal sealed class SpeciesProfile
         }
     }
 
-    private static bool TryParsePath(string text, out (int Height, int Duration)[] legs)
+    internal static bool TryParsePath(string text, out (int Height, int Duration)[] legs)
     {
         var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         legs = new (int, int)[parts.Length];
@@ -169,4 +169,5 @@ internal sealed class SpeciesProfile
         ["Wispcroak"] = new(91, (26,59), (26,49), (89,92), (79,36), (20,106), (20,48), (50,55)),
         ["Worm"] = new(67, (32,34), (58,37), (30,42), (30,32), (73,54), (50,45))
     };
+    private static readonly Dictionary<string, SpeciesProfile> Defaults = new(Profiles, StringComparer.Ordinal);
 }

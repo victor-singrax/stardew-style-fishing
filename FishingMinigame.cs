@@ -62,26 +62,34 @@ public sealed class FishingMinigame : MonoBehaviour
 
     internal void Install(Harmony harmony, ManualLogSource logger, FishingSettings options)
     {
-        settings = options;
         log = logger;
-        log.LogInfo($"Fishing mode: {settings.Mode}");
         frameTexture = LoadArt("Frame");
         windowTexture = LoadArt("Window");
         areaWindow = CreateWindowMask(windowTexture);
         reelbugTexture = LoadArt("Reelbug");
-        if (settings.LureIcons)
-        {
-            lavaIcon = LoadArt("ReelbugLava");
-            lifebloodIcon = LoadArt("ReelbugLifeblood");
-        }
+        lavaIcon = LoadArt("ReelbugLava");
+        lifebloodIcon = LoadArt("ReelbugLifeblood");
         glintTexture = LoadArt("Glint");
-        perfect = new PerfectCatch(gameObject, settings, log);
-        if (settings.LureMeterEffects || settings.PerfectEnabled)
-            halo = CreateHalo();
+        halo = CreateHalo();
+        Configure(options);
         instance = this;
         var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
         harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnEnterState)));
         logger.LogInfo("Fishing minigame hook installed.");
+    }
+
+    internal void Configure(FishingSettings options)
+    {
+        settings = options;
+        perfect?.Destroy();
+        perfect = new PerfectCatch(gameObject, settings, log);
+        fishing = pendingHook = null;
+        selectedLure = null;
+        selectedReelbug = null;
+        selectedWater = null;
+        practiceNames = null;
+        practiceOpen = practicing = false;
+        exitRemaining = 0f;
     }
 
     private static void OnEnterState(Fsm __instance, ref FsmState __0)

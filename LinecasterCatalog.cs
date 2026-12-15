@@ -57,7 +57,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
 
     private static void Display(InventoryItemToolManager __instance, InventoryItemSelectable __0)
     {
-        if (!instance) return;
+        if (!instance || !FishingDiagnostics.CatalogEnabled) return;
         try { instance.ShowPrompt(__instance, __0); }
         catch (Exception ex) { instance.log.LogError(ex); }
     }
@@ -120,7 +120,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         return Input.GetKeyDown(KeyCode.F6) || (gm && gm.inputHandler && Actions(gm.inputHandler).Pause.WasPressed);
     }
 
-    private static bool AllowShortcut() => !instance || !(instance.busy ||
+    private static bool AllowShortcut() => !instance || !FishingDiagnostics.CatalogEnabled || !(instance.busy ||
         instance.closedFrame == Time.frameCount || (instance.Selected && Pressed()));
 
     private static bool AllowPause(ref bool __result)
@@ -187,7 +187,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
 
     private void Update()
     {
-        if (instance != this) return;
+        if (instance != this || !FishingDiagnostics.CatalogEnabled) return;
         if (!busy)
         {
             if (closedFrame != Time.frameCount && Selected && Pressed()) StartCoroutine(Open());
