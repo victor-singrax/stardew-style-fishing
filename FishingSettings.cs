@@ -15,6 +15,7 @@ public enum HudTheme
 
 internal sealed class FishingSettings
 {
+    internal readonly TreasureSettings Treasure;
     private readonly HudTheme theme;
     private readonly Dictionary<MapZone, Color> areaColors = new();
 
@@ -96,6 +97,7 @@ internal sealed class FishingSettings
             return new Color((rgb >> 16) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
         }
 
+        Treasure = new TreasureSettings(file);
         PreferUncaughtReelbugs = file.Bind(ConfigLayout.Optional, "PreferUncaughtReelbugs", false,
             "Prioritize species you have never caught within the current fishing pool. Uses the full catalog when AllReelbugsInAnyWater is enabled.").Value;
         AllReelbugsInAnyWater = file.Bind(ConfigLayout.Optional, "AllReelbugsInAnyWater", false,

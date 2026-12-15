@@ -92,6 +92,23 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 - **Logging** controls detailed fishing state traces.
 - **HUD** and **Colors** control positioning, scale, opacity, transitions, meter corners, glow and artwork tints.
 
+## Treasure chests
+
+Enabled by default under **Advanced → Treasure** or `[Treasure]`. Each collectible fish has a 15% chance of spawning a chest 0.45 seconds into the minigame. Cover the gold mark on the left edge of the track for 1.5 seconds in total. The small gold meter keeps partial progress. A sparkle means the chest is secured. Land the fish to receive the reward through the game's currency counter, subject to normal inventory limits. An escape or interruption forfeits the chest.
+
+While the chest is charging, time away from the fish still drains catch progress but does not break a perfect catch. Normal perfect catch rules resume once the chest is full or you leave the marker.
+
+| Tier | Default weight | Reward |
+| --- | ---: | --- |
+| Common | 50 | 5–15 rosaries |
+| Uncommon | 30 | 3–8 shell shards |
+| Rare | 15 | 20–40 rosaries |
+| Epic | 5 | 50–100 rosaries |
+
+Adjust the chance, delay, collection time, tier weights and inclusive amount ranges in the same section. Weights are relative. Set a weight to zero to disable its tier. Setting all weights to zero disables chests. `RatingBonus` defaults to zero. A value of 20 adds 10% at rating 50 and 20% at rating 100 in Species mode. Classic mode uses the base amounts.
+
+Practice uses the same chance. Enable `PracticeChest` to force a chest in every practice round with treasure enabled. Practice never grants currency.
+
 ## Perfect catches
 
 Perfect catches ignore misses during the first 0.5 seconds. Afterward, each miss can last up to 0.15 seconds. Returning to the window resets the timer. A longer miss breaks Perfect for the rest of that catch. A perfect win triggers a gold sweep, silk sparks, a short "Perfect!" label and a game pickup sound. The effect is cosmetic and works in practice too. The mod uses the loaded Trajan Pro font and shiny item pickup sound when available, with other game UI assets as fallbacks.

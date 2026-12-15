@@ -13,7 +13,7 @@ internal static class ConfigLayout
 
     private static readonly string[] Sections =
     {
-        $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[Debug]", "[Feedback]", "[Perfect Catch]", "[HUD]", "[Colors]", "[Area Colors]"
+        $"[{Optional}]", "[Fishing]", "[Treasure]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[Debug]", "[Feedback]", "[Perfect Catch]", "[HUD]", "[Colors]", "[Area Colors]"
     };
 
     private static Dictionary<ConfigDefinition, string> PendingEntries(ConfigFile config) =>

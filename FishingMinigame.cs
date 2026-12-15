@@ -12,6 +12,9 @@ public sealed partial class FishingMinigame : MonoBehaviour
     private SpeciesProfile profile;
     private readonly System.Random movementSeeds = new();
     private FishMotion fishMotion;
+    private readonly System.Random treasureRng = new();
+    private TreasureRound chest;
+    private Texture2D chestIcon;
     private (Color Window, Color Track) hudColors;
     private Reelbug.LureTypes activeLure;
     private Texture2D halo;
@@ -72,6 +75,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
     internal void Install(Harmony harmony, ManualLogSource logger, FishingSettings options)
     {
         log = logger;
+        chestIcon = LoadArt("Treasure");
         frameTexture = LoadArt("Frame");
         windowTexture = LoadArt("Window");
         areaWindow = CreateWindowMask(windowTexture);
@@ -239,9 +243,8 @@ public sealed partial class FishingMinigame : MonoBehaviour
         return reelbug;
     }
 
-    private SpeciesProfile ResolveProfile(Fsm fsm)
+    private SpeciesProfile ResolveProfile(Reelbug reelbug)
     {
-        var reelbug = GetCurrentReelbug(fsm);
         selectedLure = null;
         selectedReelbug = null;
 
@@ -320,7 +323,11 @@ public sealed partial class FishingMinigame : MonoBehaviour
         var water = selectedLure == fsm.Owner.gameObject ? selectedWater : null;
         selectedWater = null;
         fishing = fsm;
-        InitializeRound(ResolveProfile(fsm), water);
+        var reelbug = GetCurrentReelbug(fsm);
+        var target = ResolveProfile(reelbug);
+        InitializeRound(target, water);
+        chest.Start(settings.Treasure, treasureRng, reelbug && reelbug.GetCollectibleReelbug(),
+            false, target?.Rating ?? 0);
     }
 
     private void InitializeRound(SpeciesProfile target, ReelbugGroup water)
@@ -417,6 +424,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
                         break;
                     }
             InitializeRound(SpeciesProfile.Find(practiceNames[practiceIndex]).WithRating(practiceRating), null);
+            chest.Start(settings.Treasure, treasureRng, true, true, practiceRating);
         }
         if (practicing)
         {
@@ -490,7 +498,9 @@ public sealed partial class FishingMinigame : MonoBehaviour
             settings.Ripple * Mathf.Sin(time * settings.RippleFrequency));
         var aligned = Mathf.Abs(fish - bar) <= halfBar;
         alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, settings.LightTime > 0 ? dt / settings.LightTime : 1f);
-        perfect.Track(aligned, elapsed, dt);
+        float charging = chest.Advance(elapsed, dt, bar, halfBar);
+        if (charging > 0f) perfect.Track(true, elapsed, charging);
+        perfect.Track(aligned, elapsed, dt - charging);
         if (practicing && aligned) alignedSeconds += dt;
         var rate = aligned ? gain : -loss;
         progress = Mathf.Clamp01(progress + rate * dt);
@@ -520,7 +530,13 @@ public sealed partial class FishingMinigame : MonoBehaviour
         var fsm = fishing;
         fishing = null;
         if (settings.Diagnostics) log.LogInfo(won ? $"Catch meter filled after {elapsed:F1}s." : $"Catch meter emptied after {elapsed:F1}s.");
+        var loot = chest.Finish(won, treasureRng);
         fsm.SetState(won ? "Attack Win" : "Hook Fail");
+        if (loot.Amount > 0)
+        {
+            if (loot.Shards) CurrencyManager.AddShards(loot.Amount);
+            else CurrencyManager.AddGeo(loot.Amount);
+        }
     }
 
     private void OnGUI()
@@ -606,6 +622,27 @@ public sealed partial class FishingMinigame : MonoBehaviour
                 ? ClipWindow(windowBounds, regional)
                 : regional ? areaWindow : windowTexture;
             Draw(window, windowBounds, windowTint);
+
+            if (chest.Visible)
+            {
+                float y = bottom - chest.Height * trackLength;
+                var gold = new Color(1f, 0.78f, 0.32f);
+                var ink = new Color(0.045f, 0.035f, 0.07f, 0.96f);
+                bool covered = Mathf.Abs(bar - chest.Height) <= halfBar;
+                if (covered || chest.Secured)
+                    Draw(halo, new Rect(0, y - 22, 40, 44), gold);
+                Draw(chestIcon, new Rect(1, y - 15, 35, 29), Color.white);
+                if (!chest.Secured)
+                {
+                    Draw(Texture2D.whiteTexture, new Rect(34, y - 3, 14, 6), ink, 2);
+                    Draw(Texture2D.whiteTexture, new Rect(35, y - 1.5f, 12, 3), gold, 1);
+                }
+                Draw(Texture2D.whiteTexture, new Rect(2, y + 14, 33, 7), ink, 3);
+                if (chest.Fill > 0)
+                    Draw(Texture2D.whiteTexture, new Rect(4, y + 16, 29 * chest.Fill, 3), gold, 1);
+                if (chest.Secured)
+                    Draw(glintTexture, new Rect(18, y - 22, 26, 24), Color.white);
+            }
 
             var fishTint = settings.MarkerTint * (won ? Color.white : Color.Lerp(Color.white, dim, pulse));
             var fishDrift = (won ? -settings.WinLift : settings.EscapeDrop) * exit;
@@ -838,6 +875,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
         perfect?.Destroy();
         Destroy(glintTexture);
         if (halo) Destroy(halo);
+        Destroy(chestIcon);
         Destroy(frameTexture);
         Destroy(windowTexture);
         Destroy(areaWindow);
