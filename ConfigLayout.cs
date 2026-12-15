@@ -13,7 +13,7 @@ internal static class ConfigLayout
 
     private static readonly string[] Sections =
     {
-        $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[Debug]", "[Perfect Catch]", "[HUD]", "[Colors]", "[Area Colors]"
+        $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[Debug]", "[Feedback]", "[Perfect Catch]", "[HUD]", "[Colors]", "[Area Colors]"
     };
 
     private static Dictionary<ConfigDefinition, string> PendingEntries(ConfigFile config) =>
@@ -66,14 +66,15 @@ internal static class ConfigLayout
         }
     }
 
-    internal static void RestoreDefaults(ConfigFile config)
+    internal static void RestoreDefaults(ConfigFile config, string section = null)
     {
         bool autoSave = config.SaveOnConfigSet;
         config.SaveOnConfigSet = false;
         try
         {
             foreach (var key in config.Keys.ToArray())
-                config[key].BoxedValue = config[key].DefaultValue;
+                if (section == null || key.Section == section)
+                    config[key].BoxedValue = config[key].DefaultValue;
             Save(config);
         }
         finally { config.SaveOnConfigSet = autoSave; }

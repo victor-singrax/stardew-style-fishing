@@ -7,7 +7,13 @@ A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug 
 Upgrading from Silksong Fishing? Remove the old `SilksongFishing.dll` before launching. On first launch, existing settings are copied to `StardewStyleFishing.cfg` if that file does not already exist.
 
 With [ModMenu 1.0](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) installed, open **Options → Mods → Stardew-Style Fishing** from the title screen. Settings apply when you enter a save and are shared across slots. To change them again, return to the title screen, edit the options, and reload your save.
-Use **Advanced → Restore Defaults** to reset every mod setting across all slots, including custom ratings and paths. Choose Cancel to keep your changes. This does not modify save files. Under Advanced, choose a species range and use left/right to adjust ratings. Text fields require a keyboard and save valid edits when you leave the field.
+Use **Visuals → Color Preview** to compare the common, Lava and Lifeblood HUD colors side by side. Cycle through the classic palette and the area palettes without changing your active theme.
+
+**Advanced → Feedback** controls the short high and low clicks when the fish enters and leaves the bar. Set `CrossingSound` to false to disable them or adjust `CrossingVolume` (default 0.18). The mod looks for a loaded game UI sound and stays silent if unavailable. Perfect catch audio is separate.
+
+`Rumble` defaults to Original. Pulses replaces continuous rumble with brief cues on bite, catch and escape. Silent mutes rumble during the minigame. Both modes affect the entire gamepad mix during that interval, including ambient rumble, and respect the game's vibration setting. Practice does not trigger pulses.
+
+Use **Advanced → Reset Category** to select and confirm a single section across all saves. Paths are edited only in the config file. Use **Advanced → Restore Defaults** to reset every mod setting across all slots, including custom ratings and paths. Choose Cancel to keep your changes. This does not modify save files. Under Advanced, choose a species range and use left/right to adjust ratings. Text fields require a keyboard and save valid edits when you leave the field.
 
 Practice and diagnostic tracing are off by default. Enable `TraceStates` under Logging to troubleshoot fishing.
 

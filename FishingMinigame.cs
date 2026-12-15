@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace StardewStyleFishing;
 
-public sealed class FishingMinigame : MonoBehaviour
+public sealed partial class FishingMinigame : MonoBehaviour
 {
     private const string MinigameState = "Stardew-Style Fishing Minigame";
     private FishingSettings settings;
@@ -83,6 +83,7 @@ public sealed class FishingMinigame : MonoBehaviour
         halo = CreateHalo();
         Configure(options);
         instance = this;
+        InstallFeedback(harmony);
         var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
         harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnEnterState)));
         if (options.Diagnostics) logger.LogInfo("Fishing minigame hook installed.");
@@ -90,10 +91,13 @@ public sealed class FishingMinigame : MonoBehaviour
 
     internal void Configure(FishingSettings options)
     {
+        preview = null;
         settings = options;
         perfect?.Destroy();
         perfect = new PerfectCatch(gameObject, settings, log);
-        fishing = pendingHook = null;
+        fishing = pendingHook = hookedLure = null;
+        pulseLength = 0f;
+        if (crossingSource) crossingSource.Stop();
         selectedLure = null;
         selectedReelbug = null;
         selectedWater = null;
@@ -131,6 +135,12 @@ public sealed class FishingMinigame : MonoBehaviour
 
         if (state == "Hooked")
         {
+            if (instance.settings.EnableMinigame && instance.settings.Rumble != FishingRumble.Original &&
+                !IsSnagged(__instance) && !instance.ShouldSkipJunk(__instance))
+            {
+                instance.hookedLure = __instance;
+                instance.Pulse(0.105f, 0.68f, 0.18f);
+            }
             // Let the lure finish its bite effects before sending the normal pull event.
             if (instance.settings.EnableMinigame && instance.settings.AutoHook &&
                 !instance.ShouldSkipJunk(__instance))
@@ -342,6 +352,7 @@ public sealed class FishingMinigame : MonoBehaviour
         progress = settings.Start;
         perfectWin = false;
         perfect.Reset();
+        BeginFeedback();
         if (settings.Diagnostics && !practicing) log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
     }
 
@@ -422,6 +433,9 @@ public sealed class FishingMinigame : MonoBehaviour
     private void Update()
     {
         var manager = GameManager.SilentInstance;
+        if (hookedLure != null && (!hookedLure.Owner || !hookedLure.Owner.isActiveAndEnabled ||
+            hookedLure.ActiveStateName != "Hooked"))
+            hookedLure = null;
         if (pendingHook != null && manager && !manager.IsGamePaused())
         {
             var lure = pendingHook;
@@ -483,7 +497,10 @@ public sealed class FishingMinigame : MonoBehaviour
         var rate = aligned ? gain : -loss;
         progress = Mathf.Clamp01(progress + rate * dt);
         if (progress is > 0f and < 1f)
+        {
+            TrackCrossing(aligned);
             return;
+        }
 
         // Let the game resolve the catch immediately while the HUD fades independently.
         var won = progress >= 1f;
@@ -500,6 +517,11 @@ public sealed class FishingMinigame : MonoBehaviour
             if (settings.Diagnostics) log.LogInfo($"Practice {practiceNames[practiceIndex]} ({practiceRating}): {practiceResult}");
             return;
         }
+        if (settings.Rumble != FishingRumble.Original)
+        {
+            if (won) Pulse(0.16f, 0.52f, 0.65f);
+            else Pulse(0.085f, 0.08f, 0.46f);
+        }
         var fsm = fishing;
         fishing = null;
         if (settings.Diagnostics) log.LogInfo(won ? $"Catch meter filled after {elapsed:F1}s." : $"Catch meter emptied after {elapsed:F1}s.");
@@ -508,6 +530,12 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void OnGUI()
     {
+        if (preview != null)
+        {
+            if (Event.current.type == EventType.Repaint && GameManager.SilentInstance && GameManager.SilentInstance.IsMenuScene())
+                DrawPreview();
+            return;
+        }
         if ((!practiceOpen && fishing == null && exitRemaining <= 0f) ||
             Event.current.type != EventType.Repaint || !GameManager.SilentInstance)
             return;
@@ -813,6 +841,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private void OnDestroy()
     {
         perfect?.Destroy();
+        if (crossingSource) Destroy(crossingSource);
         Destroy(glintTexture);
         if (halo) Destroy(halo);
         Destroy(frameTexture);

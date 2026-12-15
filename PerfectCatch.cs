@@ -26,7 +26,7 @@ internal sealed class PerfectCatch
         source.spatialBlend = 0f;
     }
 
-    private static T FindLoaded<T>(params string[] names) where T : Object
+    internal static T FindLoaded<T>(params string[] names) where T : Object
     {
         var assets = Resources.FindObjectsOfTypeAll<T>();
         foreach (string name in names)

@@ -52,7 +52,7 @@ internal static class FishingConfigMenu
         root.Add(new TextLabel(FishingMenuPortuguese.Text("Settings apply when you enter a save.")));
         AddSections(root, config, ConfigLayout.Optional, "Fishing", "Species", "Classic");
         root.Add(Link("Visuals", () => Category(config, "Visuals", "Perfect Catch", "HUD", "Colors", "Area Colors")));
-        root.Add(Link("Advanced", () => Category(config, "Advanced", "Ratings", "Paths", "Debug", "Logging")));
+        root.Add(Link("Advanced", () => Category(config, "Advanced", "Feedback", "Ratings", "Debug", "Logging")));
         return root;
     }
 
@@ -60,23 +60,60 @@ internal static class FishingConfigMenu
     {
         var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text(title));
         AddSections(screen, config, sections);
+        if (title == "Visuals")
+            screen.Add(Link("Color Preview", () => PreviewMenu(config)));
         if (title == "Advanced")
-            screen.Add(Link("Restore Defaults", () => ResetMenu(config)));
+        {
+            screen.Add(Link("Reset Category", () => ResetMenu(config, true)));
+            screen.Add(Link("Restore Defaults", () => ResetMenu(config, false)));
+        }
         return screen;
     }
 
-    private static SimpleMenuScreen ResetMenu(ConfigFile config)
+    private static SimpleMenuScreen PreviewMenu(ConfigFile config)
     {
-        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text("Restore Defaults"));
-        screen.Add(new TextLabel(FishingMenuPortuguese.Text("Reset all fishing settings for every save?")));
+        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text("Color Preview"));
+        var areas = config.Keys.Where(k => k.Section == "Area Colors").Select(k => k.Key).Prepend("Classic");
+        var model = ChoiceModels.ForLocalizedValues(areas.Select(key => (key, LocalizedText.Raw(
+            key == "Classic" ? FishingMenuPortuguese.Text("Classic") :
+            FishingMenuPortuguese.Entry("Area Colors", key, key, "").Label))));
+        model.SetValue("Classic");
+        var choice = new ChoiceElement<string>(FishingMenuPortuguese.Text("Area"), model,
+            FishingMenuPortuguese.Text("Common, Lava and Lifeblood lures from left to right."));
+        FitDescription(choice.DescriptionText);
+        screen.Add(choice);
+        screen.OnShow += _ => FishingMinigame.PreviewArea(config, model.GetValue());
+        screen.OnHide += _ => FishingMinigame.PreviewArea(null, "");
+        model.OnValueChanged += key => FishingMinigame.PreviewArea(config, key);
+        return screen;
+    }
+
+    private static SimpleMenuScreen ResetMenu(ConfigFile config, bool bySection)
+    {
+        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text(bySection ? "Reset Category" : "Restore Defaults"));
+        ListChoiceModel<string> section = null;
+        if (bySection)
+        {
+            var sections = config.Keys.Select(k => k.Section).Distinct().Where(name => name != "Paths");
+            section = ChoiceModels.ForLocalizedValues(sections.Select(name => (name,
+                LocalizedText.Raw(FishingMenuPortuguese.Text(name == ConfigLayout.Optional ? "Quality of Life" : name)))));
+            section.SetValue(ConfigLayout.Optional);
+            var choice = new ChoiceElement<string>(FishingMenuPortuguese.Text("Category"), section,
+                FishingMenuPortuguese.Text("Reset only this category across all saves."));
+            FitDescription(choice.DescriptionText);
+            screen.Add(choice);
+        }
+        else screen.Add(new TextLabel(FishingMenuPortuguese.Text("Reset all fishing settings for every save?")));
         var cancel = new TextButton(FishingMenuPortuguese.Text("Cancel"));
         cancel.OnSubmit += () => MenuScreenNavigation.GoBack(1);
         screen.Add(cancel);
-        var confirm = new TextButton(FishingMenuPortuguese.Text("Reset All Settings"));
+        var confirm = new TextButton(FishingMenuPortuguese.Text(bySection ? "Confirm Reset" : "Reset All Settings"));
         confirm.OnSubmit += () =>
         {
             if (!AtTitle()) return;
-            ConfigLayout.RestoreDefaults(config);
+            var selected = section?.GetValue();
+            if (bySection && string.IsNullOrEmpty(selected)) return;
+            ConfigLayout.RestoreDefaults(config, selected);
             MenuScreenNavigation.GoBack(1);
         };
         screen.Add(confirm);
@@ -159,8 +196,6 @@ internal static class FishingConfigMenu
                     value = input;
                     if (type == typeof(string))
                     {
-                        if (entry.Definition.Section == "Paths")
-                            return SpeciesProfile.TryParsePath(input, out _);
                         var hex = input.Trim().TrimStart('#');
                         return hex.Length == 6 && hex.All(Uri.IsHexDigit);
                     }
