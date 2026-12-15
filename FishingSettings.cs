@@ -209,7 +209,7 @@ internal sealed class FishingSettings
         areaColors[MapZone.HANG] = Tint("Hang", "FFDE42", "Area Colors");
         areaColors[MapZone.ARBORIUM] = Tint("Arborium", "CEE790", "Area Colors");
         areaColors[MapZone.CRAWLSPACE] = Tint("Crawlspace", "B9C78C", "Area Colors");
-        areaColors[MapZone.WISP] = Tint("Wisp", "CCA1FF", "Area Colors");
+        areaColors[MapZone.WISP] = Tint("Wisp", "54C6B7", "Area Colors");
         areaColors[MapZone.SWAMP] = Tint("Swamp", "D4E479", "Area Colors");
         areaColors[MapZone.AQUEDUCT] = Tint("Aqueduct", "8EE4DA", "Area Colors");
         areaColors[MapZone.KELP_FOREST] = Tint("Kelp Forest", "5BE6BF", "Area Colors");

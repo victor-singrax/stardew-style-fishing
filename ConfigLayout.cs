@@ -33,16 +33,21 @@ internal static class ConfigLayout
         pending.Remove(new ConfigDefinition("Feedback", "CrossingVolume"));
 
         // Let older installations pick up the new palette once, preserving custom tints.
-        if (File.Exists(config.ConfigFilePath) &&
-            File.ReadLines(config.ConfigFilePath).FirstOrDefault() is string header &&
-            System.Text.RegularExpressions.Regex.IsMatch(header, @"Stardew-Style Fishing v0\.9\.[0-4]$"))
+        void ResetDefault(string name, string previous)
         {
-            void ResetDefault(string name, string previous)
-            {
-                var key = new ConfigDefinition("Area Colors", name);
-                if (pending.TryGetValue(key, out var value) && value == previous)
-                    pending.Remove(key);
-            }
+            var key = new ConfigDefinition("Area Colors", name);
+            if (pending.TryGetValue(key, out var value) && value == previous)
+                pending.Remove(key);
+        }
+
+        const string prefix = "## Settings file was created by plugin Stardew-Style Fishing v";
+        var header = File.Exists(config.ConfigFilePath) ? File.ReadLines(config.ConfigFilePath).FirstOrDefault() : null;
+        if (header != null && header.StartsWith(prefix, StringComparison.Ordinal) &&
+            Version.TryParse(header.Substring(prefix.Length), out var version) && version < new Version(0, 13, 3))
+            ResetDefault("Wisp", "CCA1FF");
+
+        if (header != null && System.Text.RegularExpressions.Regex.IsMatch(header, @"Stardew-Style Fishing v0\.9\.[0-4]$"))
+        {
             ResetDefault("Path Of Bone", "F5D6AA");
             ResetDefault("Wilds", "F6AC83");
             ResetDefault("Docks", "89C4DD");
