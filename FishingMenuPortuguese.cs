@@ -46,6 +46,7 @@ internal static class FishingMenuPortuguese
         ["Debug"] = "Depuração",
         ["Logging"] = "Registro",
         ["Next Page"] = "Próxima página",
+        ["Perfect!"] = "Perfeito!",
         ["Area"] = "Por área",
     };
 

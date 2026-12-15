@@ -491,7 +491,7 @@ public sealed class FishingMinigame : MonoBehaviour
         if (practicing)
         {
             practicing = false;
-            var result = perfectWin && settings.ShowPerfectText ? "Perfect!" : won ? "Caught" : "Escaped";
+            var result = perfectWin && settings.ShowPerfectText ? FishingMenuPortuguese.Text("Perfect!") : won ? "Caught" : "Escaped";
             practiceResult = $"{result}   {elapsed:F1}s   {alignedSeconds / elapsed:P0} on target";
             log.LogInfo($"Practice {practiceNames[practiceIndex]} ({practiceRating}): {practiceResult}");
             return;
@@ -661,9 +661,9 @@ public sealed class FishingMinigame : MonoBehaviour
                     float left = Mathf.Clamp(origin.x + 70 * scale - 90 * scale, 0, Screen.width - 180 * scale);
                     var rect = new Rect(left, Mathf.Max(0, origin.y - (40 + 14 * exit) * scale), 180 * scale, 40 * scale);
                     GUI.color = new Color(0.08f, 0.04f, 0.01f, fade);
-                    GUI.Label(new Rect(rect.x + scale, rect.y + 2 * scale, rect.width, rect.height), "Perfect!", title);
+                    GUI.Label(new Rect(rect.x + scale, rect.y + 2 * scale, rect.width, rect.height), FishingMenuPortuguese.Text("Perfect!"), title);
                     GUI.color = new Color(1f, 0.88f, 0.46f, fade);
-                    GUI.Label(rect, "Perfect!", title);
+                    GUI.Label(rect, FishingMenuPortuguese.Text("Perfect!"), title);
                 }
             }
         }
