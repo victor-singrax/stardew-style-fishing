@@ -7,7 +7,7 @@ using HutongGames.PlayMaker;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.4.1")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.5.0")]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
@@ -23,9 +23,11 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             new[] { typeof(UnityEngine.GameObject) });
 
         Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
-        Patch(harmony, getReelbug, nameof(LogCandidate), prefix: false);
+        Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
         Logger.LogInfo("Fishing diagnostics enabled.");
-        gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger);
+        var mode = Config.Bind("Fishing", "Mode", FishingMode.Species,
+            "Species gives each reelbug its own movement and difficulty. Classic uses the original shared pattern.");
+        gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger, mode);
     }
 
     private void Patch(Harmony harmony, MethodInfo target, string callback, bool prefix)
@@ -63,9 +65,8 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
              name.IndexOf("fishing", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
-    private static void LogCandidate(object __result)
+    private static void TrackCandidate(UnityEngine.GameObject __0, object __result)
     {
-        if (__result is UnityEngine.Object reelbug && reelbug)
-            log.LogInfo($"Selected reelbug: {reelbug.name}");
+        FishingMinigame.RememberSelection(__0, __result as Reelbug);
     }
 }

@@ -1,8 +1,15 @@
 # Silksong Fishing
 
-A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Version 0.4.1 includes fine outlines to the frame, a smaller reelbug marker, a softly rounded meter with a glowing tip, and brief catch and escape animations. Wait for a reelbug to bite, then press the reel button once to start the minigame. Hold the button to raise the bar and release it to lower it. Keep the reelbug marker inside the bar until the catch meter fills. There is no time limit. The reelbug escapes when the meter empties.
+A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug to bite, then press the reel button once to start the minigame. Hold the button to raise the bar and release it to lower it. Keep the reelbug marker inside the bar until the catch meter fills. There is no time limit. The reelbug escapes when the meter empties.
 
-Version 0.1.0 is a diagnostics plugin. It logs fishing-related state transitions and reelbug selection to the BepInEx log. The fishing logic was tested on native Linux in 0.2.1: winning led to a normal catch and pickup, and losing triggered the original hook failure.
+## Fishing modes
+
+Launch the mod once, close the game, then edit `BepInEx/config/local.silksongfishing.diagnostics.cfg` and relaunch. Choose one value for `Mode` under `[Fishing]`.
+
+- `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths, catch windows and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
+- `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.
+
+Both modes use the same anonymous marker. The fishing HUD keeps the species hidden until the catch.
 
 ## Build
 

@@ -1,3 +1,4 @@
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using HutongGames.PlayMaker;
@@ -8,7 +9,11 @@ namespace SilksongFishing;
 public sealed class FishingMinigame : MonoBehaviour
 {
     private const string MinigameState = "Silksong Fishing Minigame";
-    private const float HalfBar = 0.15f;
+    private ConfigEntry<FishingMode> mode;
+    private SpeciesProfile profile;
+    private float HalfBar => profile?.HalfBar ?? 0.15f;
+    private GameObject selectedLure;
+    private Reelbug selectedReelbug;
     private static FishingMinigame instance;
     private static readonly AccessTools.FieldRef<InputHandler, HeroActions> InputActions =
         AccessTools.FieldRefAccess<InputHandler, HeroActions>("inputActions");
@@ -31,9 +36,11 @@ public sealed class FishingMinigame : MonoBehaviour
     private float fish;
     private float progress;
 
-    internal void Install(Harmony harmony, ManualLogSource logger)
+    internal void Install(Harmony harmony, ManualLogSource logger, ConfigEntry<FishingMode> fishingMode)
     {
+        mode = fishingMode;
         log = logger;
+        log.LogInfo($"Fishing mode: {mode.Value}");
         frameTexture = LoadArt("Frame");
         windowTexture = LoadArt("Window");
         reelbugTexture = LoadArt("Reelbug");
@@ -79,8 +86,40 @@ public sealed class FishingMinigame : MonoBehaviour
         instance.StartRound(__instance);
     }
 
+    internal static void RememberSelection(GameObject lure, Reelbug candidate)
+    {
+        if (!instance)
+            return;
+        instance.selectedLure = lure;
+        instance.selectedReelbug = candidate;
+    }
+
+    private SpeciesProfile ResolveProfile(Fsm fsm)
+    {
+        // Read the final selection after lure retries, including rolls for junk.
+        var reelbug = fsm.Variables.FindFsmObject("Reelbug Reference")?.Value as Reelbug;
+        if (!reelbug && selectedLure == fsm.Owner.gameObject)
+            reelbug = selectedReelbug;
+        selectedLure = null;
+        selectedReelbug = null;
+
+        if (mode.Value == FishingMode.Classic)
+            return null;
+        if (!reelbug)
+        {
+            log.LogWarning("No reelbug reference for this cast. Using classic movement.");
+            return null;
+        }
+
+        var result = SpeciesProfile.Find(reelbug.name);
+        if (result == null && !reelbug.name.StartsWith("Junk", System.StringComparison.Ordinal))
+            log.LogWarning("Unknown reelbug. Using classic movement.");
+        return result;
+    }
+
     private void StartRound(Fsm fsm)
     {
+        profile = ResolveProfile(fsm);
         fishing = fsm;
         exitRemaining = 0f;
         alignmentLight = 1f;
@@ -88,7 +127,7 @@ public sealed class FishingMinigame : MonoBehaviour
         bar = 0.5f;
         fish = 0.5f;
         progress = 0.35f;
-        log.LogInfo("Fishing minigame started.");
+        log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
     }
 
     private void Update()
@@ -116,10 +155,12 @@ public sealed class FishingMinigame : MonoBehaviour
         var actions = InputActions(manager.inputHandler);
         var held = actions.Cast.IsPressed || actions.QuickCast.IsPressed;
         bar = Mathf.Clamp(bar + (held ? 0.65f : -0.52f) * dt, HalfBar, 1f - HalfBar);
-        fish = 0.5f + 0.23f * Mathf.Sin(elapsed * 1.65f) + 0.12f * Mathf.Sin(elapsed * 3.2f);
+        fish = profile?.Position(elapsed) ??
+            0.5f + 0.23f * Mathf.Sin(elapsed * 1.65f) + 0.12f * Mathf.Sin(elapsed * 3.2f);
         var aligned = Mathf.Abs(fish - bar) <= HalfBar;
         alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, dt / 0.12f);
-        progress = Mathf.Clamp01(progress + (aligned ? 0.27f : -0.16f) * dt);
+        var rate = aligned ? (profile?.Gain ?? 0.27f) : -(profile?.Loss ?? 0.16f);
+        progress = Mathf.Clamp01(progress + rate * dt);
         if (progress is > 0f and < 1f)
             return;
 
