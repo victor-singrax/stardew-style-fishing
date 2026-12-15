@@ -67,6 +67,7 @@ internal static class FishingMenuPortuguese
         ["Ratings"] = "Dificuldade por peixe",
         ["Treasure"] = "Tesouro",
         ["Feedback"] = "Vibração",
+        ["OnTarget"] = "No alvo",
         ["Original"] = "Original",
         ["Pulses"] = "Pulsos",
         ["Silent"] = "Sem vibração",
@@ -172,7 +173,7 @@ internal static class FishingMenuPortuguese
         ["LifebloodMeter"] = ("Barra de sangue vital", ""),
         ["Meter"] = ("Barra de progresso", ""),
         ["Glint"] = ("Brilho da barra", ""),
-        ["Rumble"] = ("Vibração", "Original, pulsos na fisgada e no resultado ou sem vibração no minigame."),
+        ["Rumble"] = ("Vibração", "No alvo mantém a vibração só enquanto o peixe está dentro da barra."),
         ["PracticeMode"] = ("Modo de treino", "Pause e pressione F8 pra testar uma espécie e sua dificuldade."),
         ["TraceStates"] = ("Registrar estados da pesca", "Registra as etapas da pesca no log pra ajudar a investigar bugs."),
     };

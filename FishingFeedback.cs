@@ -4,10 +4,12 @@ using UnityEngine;
 
 namespace StardewStyleFishing;
 
-public enum FishingRumble { Original, Pulses, Silent }
+public enum FishingRumble { Original, Pulses, Silent, OnTarget }
 
 public sealed partial class FishingMinigame
 {
+    private bool OnFish => Mathf.Abs(fish - bar) <= halfBar;
+    private bool UsesPulseWindow => settings.Rumble is FishingRumble.Pulses or FishingRumble.Silent;
     private Fsm hookedLure;
     private float pulseStart, pulseLength, pulseSmall, pulseLarge;
 
@@ -38,6 +40,12 @@ public sealed partial class FishingMinigame
     {
         var game = instance;
         if (!game || game.settings.Rumble == FishingRumble.Original || __instance.IsPaused) return;
+        if (game.settings.Rumble == FishingRumble.OnTarget)
+        {
+            // Pass the native mix through unchanged on target, including reduced or disabled rumble.
+            if (game.fishing != null && !game.OnFish) ___currentValues = default;
+            return;
+        }
         float age = Time.unscaledTime - game.pulseStart;
         bool pulsing = age >= 0 && age < game.pulseLength;
         if (game.fishing == null && game.hookedLure == null && !pulsing) return;

@@ -33,9 +33,9 @@ internal static class ConfigLayout
         pending.Remove(new ConfigDefinition("Feedback", "CrossingVolume"));
 
         // Let older installations pick up the new palette once, preserving custom tints.
-        void ResetDefault(string name, string previous)
+        void ResetDefault(string name, string previous, string section = "Area Colors")
         {
-            var key = new ConfigDefinition("Area Colors", name);
+            var key = new ConfigDefinition(section, name);
             if (pending.TryGetValue(key, out var value) && value == previous)
                 pending.Remove(key);
         }
@@ -43,8 +43,11 @@ internal static class ConfigLayout
         const string prefix = "## Settings file was created by plugin Stardew-Style Fishing v";
         var header = File.Exists(config.ConfigFilePath) ? File.ReadLines(config.ConfigFilePath).FirstOrDefault() : null;
         if (header != null && header.StartsWith(prefix, StringComparison.Ordinal) &&
-            Version.TryParse(header.Substring(prefix.Length), out var version) && version < new Version(0, 13, 3))
-            ResetDefault("Wisp", "CCA1FF");
+            Version.TryParse(header.Substring(prefix.Length), out var version))
+        {
+            if (version < new Version(0, 13, 3)) ResetDefault("Wisp", "CCA1FF");
+            if (version < new Version(0, 14, 1)) ResetDefault("Rumble", "Original", "Feedback");
+        }
 
         if (header != null && System.Text.RegularExpressions.Regex.IsMatch(header, @"Stardew-Style Fishing v0\.9\.[0-4]$"))
         {
