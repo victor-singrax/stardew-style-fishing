@@ -1,4 +1,5 @@
-using System.IO;
+using System.Linq;
+using BepInEx.Logging;
 using UnityEngine;
 
 namespace StardewStyleFishing;
@@ -7,35 +8,33 @@ internal sealed class PerfectCatch
 {
     private readonly FishingSettings settings;
     private AudioSource source;
-    private AudioClip chime;
+    private readonly ManualLogSource log;
+    private AudioClip reward;
+    internal Font TitleFont { get; private set; }
     private float outside;
     internal bool Eligible => settings.PerfectEnabled && outside <= settings.GracePeriod + 0.000001f;
 
     internal PerfectCatch(GameObject host, FishingSettings options, BepInEx.Logging.ManualLogSource log)
     {
         settings = options;
+        this.log = log;
         if (!settings.PerfectEnabled || !settings.PerfectSound || settings.SoundVolume <= 0f)
             return;
 
-        try
+        source = host.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = 0f;
+    }
+
+    private static T FindLoaded<T>(params string[] names) where T : Object
+    {
+        var assets = Resources.FindObjectsOfTypeAll<T>();
+        foreach (string name in names)
         {
-            // The embedded chime is mono PCM16 at 44.1 kHz with a standard WAV header.
-            using var stream = typeof(PerfectCatch).Assembly.GetManifestResourceStream("Audio.Perfect.wav");
-            using var reader = new BinaryReader(stream);
-            stream.Position = 44;
-            var samples = new float[(stream.Length - 44) / 2];
-            for (int i = 0; i < samples.Length; i++)
-                samples[i] = reader.ReadInt16() / 32768f;
-            chime = AudioClip.Create("Perfect Catch", samples.Length, 1, 44100, false);
-            chime.SetData(samples, 0);
-            source = host.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
+            var match = assets.FirstOrDefault(asset => asset && asset.name == name);
+            if (match) return match;
         }
-        catch (System.Exception e)
-        {
-            log.LogWarning($"Could not load the perfect catch chime: {e.Message}");
-        }
+        return null;
     }
 
     internal void Reset()
@@ -52,14 +51,26 @@ internal sealed class PerfectCatch
 
     internal void Celebrate(bool practice)
     {
-        if (!source || !chime) return;
+        // Resolve shared assets after the game has loaded the save and its UI.
+        if (settings.ShowPerfectText && !TitleFont)
+        {
+            TitleFont = FindLoaded<Font>("TrajanPro-Bold", "TrajanPro-Regular", "Perpetua");
+            log.LogDebug($"Perfect catch font: {(TitleFont ? TitleFont.name : "UI default")}");
+        }
+        if (!source) return;
+        if (!reward)
+        {
+            reward = FindLoaded<AudioClip>("shiny_item_pickup", "ui_spool_shard_fill_up",
+                "ui_rosary_counter_add_end", "ui_button_confirm");
+            log.LogDebug($"Perfect catch sound: {(reward ? reward.name : "unavailable")}");
+        }
+        if (!reward) return;
         source.ignoreListenerPause = practice;
-        source.PlayOneShot(chime, settings.SoundVolume);
+        source.PlayOneShot(reward, settings.SoundVolume);
     }
 
     internal void Destroy()
     {
         if (source) Object.Destroy(source);
-        if (chime) Object.Destroy(chime);
     }
 }

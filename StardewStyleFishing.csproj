@@ -4,7 +4,6 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="Audio/Perfect.wav" LogicalName="Audio.Perfect.wav" />
     <Reference Include="UnityEngine.AudioModule" HintPath="$(SilksongManaged)/UnityEngine.AudioModule.dll" Private="false" />
     <EmbeddedResource Include="Art/*.png" LogicalName="Art.%(Filename).png" />
     <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(SilksongManaged)/UnityEngine.ImageConversionModule.dll" Private="false" />

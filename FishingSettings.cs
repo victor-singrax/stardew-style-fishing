@@ -127,8 +127,8 @@ internal sealed class FishingSettings
         GracePeriod = Number(perfect, "GracePeriod", 0.15f, 0f, 5f, "Total seconds allowed outside the catch window after the opening grace period.");
         ShowPerfectText = file.Bind(perfect, "ShowText", true, "Show Perfect! above the HUD on a perfect catch.").Value;
         PerfectParticles = file.Bind(perfect, "Particles", true, "Show silk sparks on a perfect catch.").Value;
-        PerfectSound = file.Bind(perfect, "Sound", true, "Play a two-note chime on a perfect catch.").Value;
-        SoundVolume = Number(perfect, "SoundVolume", 0.7f, 0f, 1f, "Perfect catch chime volume.");
+        PerfectSound = file.Bind(perfect, "Sound", true, "Play a native item pickup sound on a perfect catch.").Value;
+        SoundVolume = Number(perfect, "SoundVolume", 0.7f, 0f, 1f, "Perfect catch sound volume.");
 
         theme = file.Bind("HUD", "Theme", HudTheme.Area,
             "Area uses the current map zone for the track and catch window. Classic uses the same Colors settings everywhere.").Value;

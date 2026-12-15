@@ -507,8 +507,9 @@ public sealed class FishingMinigame : MonoBehaviour
                     {
                         alignment = TextAnchor.MiddleCenter,
                         fontSize = Mathf.Max(12, Mathf.RoundToInt(28 * scale)),
-                        fontStyle = FontStyle.Bold
+                        fontStyle = perfect.TitleFont ? FontStyle.Normal : FontStyle.Bold
                     };
+                    if (perfect.TitleFont) title.font = perfect.TitleFont;
                     title.normal.textColor = Color.white;
                     float left = Mathf.Clamp(origin.x + 70 * scale - 90 * scale, 0, Screen.width - 180 * scale);
                     var rect = new Rect(left, Mathf.Max(0, origin.y - (40 + 14 * exit) * scale), 180 * scale, 40 * scale);

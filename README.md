@@ -72,7 +72,7 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 
 ## Perfect catches
 
-Perfect catches ignore misses during the first 0.5 seconds. Afterward, you have 0.15 seconds of cumulative time outside the window. A perfect win triggers a gold sweep, silk sparks, a short "Perfect!" label and two ascending chimes. The effect is cosmetic and works in practice too.
+Perfect catches ignore misses during the first 0.5 seconds. Afterward, you have 0.15 seconds of cumulative time outside the window. A perfect win triggers a gold sweep, silk sparks, a short "Perfect!" label and a game pickup sound. The effect is cosmetic and works in practice too. The mod uses the loaded Trajan Pro font and shiny item pickup sound when available, with other game UI assets as fallbacks.
 
 Under `[Perfect Catch]`, use `Enabled` to toggle the feature or `GracePeriod` to adjust the allowance in seconds. Use `InitialGracePeriod` to adjust the opening interval. Set both periods to zero for strict tracking. Toggle `ShowText`, `Particles` and `Sound` independently. `SoundVolume` ranges from 0 to 1 and defaults to 0.7.
 
