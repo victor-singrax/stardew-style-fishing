@@ -10,7 +10,7 @@ using TeamCherry.Localization;
 
 namespace StardewStyleFishing;
 
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.8.7")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.0")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {

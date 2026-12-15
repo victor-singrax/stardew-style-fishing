@@ -31,6 +31,12 @@ Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true`
 
 `BiteWaitMultiplier = 1` keeps the original wait. Use `0.5` for half the initial wait, `2` for twice the wait, or `0` to skip that delay. The game still plays its nibble sequence and gives you the usual time to react. The multiplier applies once per rolled delay, even if the lure gets several false nibbles.
 
+## HUD themes
+
+Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area picks the meter color from the current map zone at the start of each round and adds a lighter tint to the frame and glint. Each zone has an editable six-digit RGB value under `[Area Colors]`. The marker and catch window keep their usual colors. Global catches use the fishing location, keeping the species a surprise.
+
+Classic uses `[Colors]` everywhere. Unrecognized zones also use these colors. HUD themes work independently of the fishing difficulty mode.
+
 ## Adjusting difficulty
 
 Close the game before editing the configuration and restart to apply changes. Use a decimal point and omit the multiplier suffix. Existing settings are preserved. To reset an option, remove its line and relaunch.

@@ -10,6 +10,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private const string MinigameState = "Stardew-Style Fishing Minigame";
     private FishingSettings settings;
     private SpeciesProfile profile;
+    private (Color Frame, Color Meter, Color Glint) hudColors;
     private float halfBar;
     private float gain;
     private float loss;
@@ -154,6 +155,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void StartRound(Fsm fsm)
     {
+        hudColors = settings.GetHudColors();
         profile = ResolveProfile(fsm);
         (halfBar, gain, loss) = settings.Rates(profile);
         fishing = fsm;
@@ -245,7 +247,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
         try
         {
-            Draw(frameTexture, new Rect(0, 0, 160, 520), settings.FrameTint);
+            Draw(frameTexture, new Rect(0, 0, 160, 520), hudColors.Frame);
             const float trackLength = 360f;
             const float bottom = 440f;
             var barHeight = trackLength * 2f * halfBar;
@@ -266,12 +268,12 @@ public sealed class FishingMinigame : MonoBehaviour
             if (fillHeight > 0f)
             {
                 var tip = bottom - fillHeight;
-                Draw(Texture2D.whiteTexture, new Rect(114, tip, 10, fillHeight), settings.MeterTint,
+                Draw(Texture2D.whiteTexture, new Rect(114, tip, 10, fillHeight), hudColors.Meter,
                     Mathf.Min(settings.Radius, fillHeight * 0.5f));
                 var glow = Mathf.Clamp01(fillHeight / 10f) * (0.62f + 0.26f * alignmentLight);
                 var size = won ? 1f + settings.WinPulse * pulse : 1f;
                 Draw(glintTexture, new Rect(119 - 18 * size, tip - 16 * size, 36 * size, 32 * size),
-                    settings.GlowTint * new Color(1f, 1f, 1f, Mathf.Clamp01(glow * settings.Glow)));
+                    hudColors.Glint * new Color(1f, 1f, 1f, Mathf.Clamp01(glow * settings.Glow)));
             }
         }
         finally

@@ -13,7 +13,7 @@ internal static class ConfigLayout
 
     private static readonly string[] Sections =
     {
-        $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[HUD]", "[Colors]"
+        $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[HUD]", "[Colors]", "[Area Colors]"
     };
 
     internal static void MigrateOptionalSettings(ConfigFile config)
