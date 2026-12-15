@@ -25,6 +25,8 @@ This feature requires [AssetHelper](https://github.com/silksong-modding/Silksong
 
 Set `AllReelbugsInAnyWater = true` under `[Quality of Life and Optional Features]` for an equal chance to hook any collectible reelbug at each valid fishing spot, regardless of region or lure. Cast away from the edge as usual. Special one-off catches still use the game's rules. This option is off by default and works with or without the minigame.
 
+Set `PreferUncaughtReelbugs = true` under `[Quality of Life and Optional Features]` to prioritize species you have never caught. With the normal pool, the spot and lure still determine which species are eligible. With the global pool, the entire catalog is eligible. The usual pool resumes once every eligible species has been caught. The option is off by default.
+
 ## Lures and bite timing
 
 Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.

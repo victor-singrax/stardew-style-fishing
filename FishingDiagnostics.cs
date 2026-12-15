@@ -2,6 +2,8 @@ using System;
 using System.Reflection;
 using System.Linq;
 using System.IO;
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -10,12 +12,13 @@ using TeamCherry.Localization;
 
 namespace StardewStyleFishing;
 
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.0")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.1")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "StardewStyleFishing";
     private static ManualLogSource log;
+    private static bool preferUncaughtReelbugs;
     private static Func<ReelbugSource, UnityEngine.GameObject, bool> isNearEdge;
 
     private void Awake()
@@ -60,6 +63,10 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
 
         if (settings.Diagnostics)
             Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
+        preferUncaughtReelbugs = settings.PreferUncaughtReelbugs;
+        if (preferUncaughtReelbugs && !settings.AllReelbugsInAnyWater)
+            harmony.Patch(AccessTools.Method(typeof(ReelbugGroup), "GetReelbug"),
+                transpiler: new HarmonyMethod(typeof(FishingDiagnostics), nameof(PreferUncaughtInLocalRoll)));
         if (settings.AllReelbugsInAnyWater)
         {
             isNearEdge = (Func<ReelbugSource, UnityEngine.GameObject, bool>)AccessTools
@@ -150,8 +157,63 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
 
         var pool = GlobalSettings.Reelbugs.GetAllReelbugs()?
             .Where(fish => fish && fish.GetCollectibleReelbug()).Distinct().ToArray();
-        if (pool != null && pool.Length > 0)
-            __result = pool[UnityEngine.Random.Range(0, pool.Length)];
+        if (pool == null || pool.Length == 0)
+            return;
+
+        if (preferUncaughtReelbugs)
+        {
+            var uncaught = pool.Where(IsUncaught).ToArray();
+            if (uncaught.Length > 0)
+                pool = uncaught;
+        }
+        __result = pool[UnityEngine.Random.Range(0, pool.Length)];
+    }
+
+    private static bool IsUncaught(Reelbug fish)
+    {
+        var item = fish ? fish.GetCollectibleReelbug() : null;
+        return item && item.CollectedAmount == 0 && !item.IsVisibleInCollection();
+    }
+
+    private static IEnumerable<CodeInstruction> PreferUncaughtInLocalRoll(IEnumerable<CodeInstruction> instructions)
+    {
+        var code = instructions.ToList();
+        int roll = code.FindIndex(instruction => instruction.opcode == OpCodes.Call &&
+            instruction.operand is MethodInfo method && method.DeclaringType == typeof(Probability) &&
+            method.Name == nameof(Probability.GetRandomItemByProbability));
+        if (roll <= 0 || code[roll - 1].opcode != OpCodes.Ldnull)
+        {
+            log.LogWarning("Could not locate the local reelbug roll. Keeping vanilla selection.");
+            return code;
+        }
+
+        // The final arguments are the calculated weights and a null filter.
+        code[roll - 1].opcode = OpCodes.Ldarg_0;
+        code.InsertRange(roll, new[]
+        {
+            new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(FishingDiagnostics), nameof(GetUncaughtWeights))),
+            new CodeInstruction(OpCodes.Ldnull)
+        });
+        return code;
+    }
+
+    private static float[] GetUncaughtWeights(float[] weights, ReelbugGroup group)
+    {
+        var entries = Traverse.Create(group).Field("reelbugGroup").GetValue<Array>();
+        if (entries == null || weights == null || entries.Length != weights.Length)
+            return weights;
+
+        float[] uncaughtWeights = null;
+        for (int i = 0; i < entries.Length; i++)
+        {
+            if (weights[i] <= 0f ||
+                !IsUncaught(Traverse.Create(entries.GetValue(i)).Field("Reelbug").GetValue<Reelbug>()))
+                continue;
+
+            uncaughtWeights ??= new float[weights.Length];
+            uncaughtWeights[i] = weights[i];
+        }
+        return uncaughtWeights ?? weights;
     }
 
     private static void TrackCandidate(UnityEngine.GameObject __0, object __result)

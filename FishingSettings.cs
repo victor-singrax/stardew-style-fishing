@@ -35,6 +35,7 @@ internal sealed class FishingSettings
 
     internal readonly bool EnableMinigame;
     internal readonly bool AllReelbugsInAnyWater;
+    internal readonly bool PreferUncaughtReelbugs;
     internal readonly FishingMode Mode;
     internal readonly bool LinecasterCatalog;
     internal readonly bool ChangeLureAnywhere;
@@ -68,6 +69,8 @@ internal sealed class FishingSettings
             return new Color((rgb >> 16) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
         }
 
+        PreferUncaughtReelbugs = file.Bind(ConfigLayout.Optional, "PreferUncaughtReelbugs", false,
+            "Prioritize species you have never caught within the current fishing pool. Uses the full catalog when AllReelbugsInAnyWater is enabled.").Value;
         AllReelbugsInAnyWater = file.Bind(ConfigLayout.Optional, "AllReelbugsInAnyWater", false,
             "Use an equal chance for every collectible reelbug at valid fishing spots, regardless of area or lure.").Value;
         EnableMinigame = file.Bind(ConfigLayout.Optional, "EnableMinigame", true,
