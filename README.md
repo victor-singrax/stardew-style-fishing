@@ -7,6 +7,7 @@ A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug 
 Upgrading from Silksong Fishing? Remove the old `SilksongFishing.dll` before launching. On first launch, existing settings are copied to `StardewStyleFishing.cfg` if that file does not already exist.
 
 With [ModMenu 1.0](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) installed, open **Options → Mods → Stardew-Style Fishing** from the title screen. Settings apply when you enter a save and are shared across slots. To change them again, return to the title screen, edit the options, and reload your save.
+For ModMenu 1.0.0, use UnityHelper 1.2.0 or newer. The package lists UnityHelper 1.0.1, which lacks a method called when ModMenu adds its Options button.
 
 The same settings are available in `BepInEx/config/StardewStyleFishing.cfg`. Edit the file from the title screen and load a save to apply the changes. Set `EnableMinigame = false` under `[Quality of Life and Optional Features]` to use vanilla reeling while keeping the catalog, lure switching and bite wait settings available. The minigame is enabled by default. When enabled, choose a value for `Mode` under `[Fishing]`.
 
