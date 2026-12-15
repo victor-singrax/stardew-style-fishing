@@ -12,8 +12,6 @@ For an update, replace the existing DLL with the standalone download and keep yo
 
 **Optional integrations:** ModMenu adds title-screen settings. AssetHelper adds the Linecaster catalog shortcut. Install their dependencies separately. Neither is bundled in the ZIP. The fishing minigame works without these integrations.
 
-Upgrading from Silksong Fishing? Remove the old `SilksongFishing.dll` before launching. On first launch, existing settings are copied to `StardewStyleFishing.cfg` if that file does not already exist.
-
 ## Settings
 
 With [ModMenu 1.0](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) installed, open **Options → Mods → Stardew-Style Fishing** from the title screen. Settings apply when you enter a save and are shared across slots. To change them again, return to the title screen, edit the options, and reload your save.
