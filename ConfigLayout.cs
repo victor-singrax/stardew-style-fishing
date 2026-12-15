@@ -41,6 +41,13 @@ internal static class ConfigLayout
     // BepInEx sorts sections alphabetically on save. Keep the original keys and comments.
     internal static void Save(ConfigFile config)
     {
+        // FishingSettings has already bound the supported area colors.
+        var pending = Traverse.Create(config).Property("OrphanedEntries")
+            .GetValue<Dictionary<ConfigDefinition, string>>();
+        if (pending != null)
+            foreach (var entry in pending.Keys.Where(key => key.Section == "Area Colors").ToArray())
+                pending.Remove(entry);
+
         config.Save();
         string path = config.ConfigFilePath;
         var header = new List<string>();

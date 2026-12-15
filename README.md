@@ -35,9 +35,9 @@ Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true`
 
 ## HUD themes
 
-Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area picks the meter color from the current map zone at the start of each round and adds a lighter tint to the frame and glint. Each zone has an editable six-digit RGB value under `[Area Colors]`. The marker and catch window keep their usual colors. Global catches use the fishing location, keeping the species a surprise.
+Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area picks the meter color from the current map zone at the start of each round and adds a lighter tint to the frame and glint. Fishing zones have editable six-digit RGB values under `[Area Colors]`. The marker and catch window keep their usual colors. Global catches use the fishing location, keeping the species a surprise.
 
-Classic uses `[Colors]` everywhere. Unrecognized zones also use these colors. HUD themes work independently of the fishing difficulty mode.
+Classic uses `[Colors]` everywhere. Zones without a fishing palette also use these colors. HUD themes work independently of the fishing difficulty mode.
 
 ## Adjusting difficulty
 
