@@ -14,7 +14,7 @@ namespace StardewStyleFishing;
 
 [ModMenuIgnore]
 [BepInDependency(FishingConfigMenu.PluginId, BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.10.11")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.11.0")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {

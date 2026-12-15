@@ -66,6 +66,8 @@ internal sealed class SpeciesProfile
         return legs[legs.Length - 1].Height == 50;
     }
 
+    internal (int Height, int Duration) SampleLeg(Random random) => legs[random.Next(legs.Length)];
+
     internal float Position(float seconds)
     {
         float time = seconds * 100f % cycle;

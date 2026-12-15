@@ -14,6 +14,7 @@ The same settings are available in `BepInEx/config/StardewStyleFishing.cfg`. Edi
 Under **Fishing → Bar Physics**, choose `Inertia` (default) or `Classic`. With inertia, hold to accelerate upward and release to fall. Press just before reaching the bottom to soften the bounce. Practice uses the same physics. In the `[Fishing]` section, tune `RiseAcceleration`, `Gravity`, `MaxRiseSpeed`, `MaxFallSpeed` and `BounceStrength`. Set `BarPhysics = Classic` for instant direction changes with the original `RiseSpeed` and `FallSpeed`.
 
 - `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths, catch windows and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
+- In **Fishing → Fish Movement**, `Dynamic` (default) samples each species’ path for destinations and timing, with variable pauses, bursts and excursions away from the edges. Choose `Fixed` for the original repeating path. For the previous meter balance, use 27 gain and 17 loss per second.
 - `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.
 
 Both modes use an anonymous marker. The fishing HUD keeps the species hidden until the catch.
@@ -65,14 +66,15 @@ BiteWaitMultiplier = 1
 
 [Fishing]
 Mode = Species
+FishMovement = Dynamic
 StartingProgress = 30
 DifficultyMultiplier = 1
-GainPerSecond = 27
-LossPerSecond = 17
+GainPerSecond = 25
+LossPerSecond = 23
 CatchWindow = 30
 ```
 
-The meter starts at 30% in both modes. The multiplier divides gain and multiplies loss after species adjustments. For example, Classic at 0.75 gains 36 percentage points per second and loses 12.75. At 1.25 it gains 21.6 and loses 21.25. The multiplier leaves movement and window size alone.
+The meter starts at 30% in both modes. The multiplier divides gain and multiplies loss after species adjustments. For example, Classic at 0.75 gains about 33.33 percentage points per second and loses 17.25. At 1.25 it gains 20 and loses 28.75. The multiplier leaves movement and window size alone.
 
 - **Fishing** controls starting progress, meter rates, window height, starting position, rise and fall speeds, and fish speed.
 - **Classic** controls both waves that drive the shared movement.

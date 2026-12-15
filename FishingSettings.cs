@@ -55,6 +55,7 @@ internal sealed class FishingSettings
     internal readonly bool AllReelbugsInAnyWater;
     internal readonly bool PreferUncaughtReelbugs;
     internal readonly FishingMode Mode;
+    internal readonly FishMovement Movement;
     internal readonly BarPhysics Physics;
     internal readonly float RiseAcceleration, Gravity, MaxRiseSpeed, MaxFallSpeed, BounceStrength;
     internal readonly bool LinecasterCatalog;
@@ -116,13 +117,15 @@ internal sealed class FishingSettings
             "Switch between unlocked Linecaster lures in the inventory without resting at a bench.").Value;
         BiteWaitMultiplier = Number(ConfigLayout.Optional, "BiteWaitMultiplier", 1, 0, 10,
             "Scales the initial wait in water. 1 keeps the original timing, 0.5 halves it, 2 doubles it. Nibbles and the hook reaction window keep their original timing.");
+        Movement = file.Bind("Fishing", "FishMovement", FishMovement.Dynamic,
+            "Species mode: Dynamic varies targets and pauses per cast. Fixed repeats the original path.").Value;
         Physics = file.Bind("Fishing", "BarPhysics", BarPhysics.Inertia,
             "Inertia adds acceleration and bottom bounce. Classic changes direction instantly.").Value;
         Start = Number("Fishing", "StartingProgress", 30, 1, 99, "Initial catch meter percentage.") / 100;
         Difficulty = Number("Fishing", "DifficultyMultiplier", 1, 0.05f, 10,
             "Gain is divided by this number and loss is multiplied by it. Use 0.75 for easier, 1 for standard, 1.25 for harder.");
-        Gain = Number("Fishing", "GainPerSecond", 27, 0.1f, 100, "Base percentage points gained per second.") / 100;
-        Loss = Number("Fishing", "LossPerSecond", 17, 0, 100, "Base percentage points lost per second. Zero disables loss.") / 100;
+        Gain = Number("Fishing", "GainPerSecond", 25, 0.1f, 100, "Base percentage points gained per second.") / 100;
+        Loss = Number("Fishing", "LossPerSecond", 23, 0, 100, "Base percentage points lost per second. Zero disables loss.") / 100;
         Window = Number("Fishing", "CatchWindow", 30, 5, 100, "Base window height as a percentage of the track.") / 200;
         RiseAcceleration = Number("Fishing", "RiseAcceleration", 340, 10, 2000,
             "Inertia upward acceleration in track percent per second squared.") / 100;

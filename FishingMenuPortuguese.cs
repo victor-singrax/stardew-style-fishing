@@ -51,6 +51,8 @@ internal static class FishingMenuPortuguese
         ["Logging"] = "Registro",
         ["Next Page"] = "Próxima página",
         ["Perfect!"] = "Perfeito!",
+        ["Dynamic"] = "Dinâmico",
+        ["Fixed"] = "Fixo",
         ["Inertia"] = "Inércia",
         ["Area"] = "Por área",
     };
@@ -69,6 +71,7 @@ internal static class FishingMenuPortuguese
         ["LinecasterCatalog"] = ("Catálogo no Linhador", "Selecione o Linhador no inventário e pressione Pause ou F6. Requer AssetHelper."),
         ["ChangeLureAnywhere"] = ("Trocar isca em qualquer lugar", "Permite trocar iscas desbloqueadas no inventário fora do banco."),
         ["BiteWaitMultiplier"] = ("Espera pela fisgada", "Multiplica a espera inicial. 1 mantém o tempo, 0.5 reduz à metade e 2 dobra."),
+        ["FishMovement"] = ("Movimento do peixe", "Em Espécies, Dinâmico varia destinos e pausas a cada pesca. Fixo repete a trajetória original."),
         ["BarPhysics"] = ("Física da barra", "Inércia dá aceleração e quique na base. Clássico muda de direção na hora."),
         ["RiseAcceleration"] = ("Aceleração de subida", "No modo Inércia, força da subida ao segurar o botão (% do trilho por segundo ao quadrado)."),
         ["Gravity"] = ("Gravidade", "Aceleração da queda ao soltar o botão no modo Inércia (% do trilho por segundo ao quadrado)."),

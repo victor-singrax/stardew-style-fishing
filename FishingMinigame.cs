@@ -10,6 +10,8 @@ public sealed class FishingMinigame : MonoBehaviour
     private const string MinigameState = "Stardew-Style Fishing Minigame";
     private FishingSettings settings;
     private SpeciesProfile profile;
+    private readonly System.Random movementSeeds = new();
+    private FishMotion fishMotion;
     private (Color Window, Color Track) hudColors;
     private Reelbug.LureTypes activeLure;
     private Texture2D halo;
@@ -326,6 +328,8 @@ public sealed class FishingMinigame : MonoBehaviour
         }
         hudColors = settings.GetHudColors(water);
         profile = target;
+        fishMotion = profile != null && settings.Movement == FishMovement.Dynamic
+            ? new FishMotion(profile, movementSeeds.Next()) : null;
         (halfBar, gain, loss) = settings.Rates(profile);
         exitRemaining = 0f;
         alignmentLight = 1f;
@@ -466,7 +470,7 @@ public sealed class FishingMinigame : MonoBehaviour
         elapsed += dt;
         bar = barMotion.Advance(bar, halfBar, dt, held, settings);
         float time = elapsed * settings.MovementSpeed;
-        fish = profile?.Position(time) ?? Mathf.Clamp01(0.5f +
+        fish = fishMotion?.Position(time) ?? profile?.Position(time) ?? Mathf.Clamp01(0.5f +
             settings.Amplitude * Mathf.Sin(time * settings.Frequency) +
             settings.Ripple * Mathf.Sin(time * settings.RippleFrequency));
         var aligned = Mathf.Abs(fish - bar) <= halfBar;
