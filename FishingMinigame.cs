@@ -10,7 +10,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private const string MinigameState = "Stardew-Style Fishing Minigame";
     private FishingSettings settings;
     private SpeciesProfile profile;
-    private (Color Frame, Color Meter, Color Glint) hudColors;
+    private (Color Frame, Color Meter, Color Glint, Color Window, Color Track) hudColors;
     private float halfBar;
     private float gain;
     private float loss;
@@ -29,6 +29,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private Fsm pendingWait;
     private Texture2D frameTexture;
     private Texture2D windowTexture;
+    private Texture2D areaWindow;
     private Texture2D reelbugTexture;
     private Texture2D glintTexture;
     private float exitRemaining;
@@ -45,6 +46,7 @@ public sealed class FishingMinigame : MonoBehaviour
         log.LogInfo($"Fishing mode: {settings.Mode}");
         frameTexture = LoadArt("Frame");
         windowTexture = LoadArt("Window");
+        areaWindow = CreateWindowMask(windowTexture);
         reelbugTexture = LoadArt("Reelbug");
         glintTexture = LoadArt("Glint");
         instance = this;
@@ -237,10 +239,10 @@ public sealed class FishingMinigame : MonoBehaviour
         void Draw(Texture texture, Rect bounds, Color tint, float radius = 0f)
         {
             tint.a *= fade;
-            GUI.color = tint;
+            GUI.color = radius > 0f ? Color.white : tint;
             var rect = new Rect(origin + bounds.position * scale, bounds.size * scale);
             if (radius > 0f)
-                GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill, true, 0f, Color.white, 0f, radius * scale);
+                GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill, true, 0f, tint, 0f, radius * scale);
             else
                 GUI.DrawTexture(rect, texture);
         }
@@ -248,6 +250,9 @@ public sealed class FishingMinigame : MonoBehaviour
         try
         {
             Draw(frameTexture, new Rect(0, 0, 160, 520), hudColors.Frame);
+            bool regional = hudColors.Track.a > 0f;
+            if (regional)
+                Draw(Texture2D.whiteTexture, new Rect(41, 68, 58, 385), hudColors.Track, 15f);
             const float trackLength = 360f;
             const float bottom = 440f;
             var barHeight = trackLength * 2f * halfBar;
@@ -256,8 +261,9 @@ public sealed class FishingMinigame : MonoBehaviour
             var fillHeight = progress * trackLength;
             var dim = settings.DimTint;
             dim.a = settings.DimOpacity;
-            var windowTint = settings.WindowTint * Color.Lerp(dim, Color.white, alignmentLight);
-            Draw(windowTexture, new Rect(37, barTop, 66, barHeight), windowTint);
+            var inactive = regional ? new Color(0.82f, 0.82f, 0.82f, dim.a) : dim;
+            var windowTint = hudColors.Window * Color.Lerp(inactive, Color.white, alignmentLight);
+            Draw(regional ? areaWindow : windowTexture, new Rect(37, barTop, 66, barHeight), windowTint);
 
             var fishTint = settings.MarkerTint * (won ? Color.white : Color.Lerp(Color.white, dim, pulse));
             var fishDrift = (won ? -settings.WinLift : settings.EscapeDrop) * exit;
@@ -282,6 +288,27 @@ public sealed class FishingMinigame : MonoBehaviour
         }
     }
 
+    private static Texture2D CreateWindowMask(Texture2D source)
+    {
+        // Preserve the silk trim and strengthen the translucent center for regional tints.
+        var pixels = source.GetPixels32();
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            float alpha = pixels[i].a / 255f;
+            float coverage = alpha + 0.85f * alpha * (1f - alpha);
+            pixels[i] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * coverage));
+        }
+        var mask = new Texture2D(source.width, source.height, TextureFormat.RGBA32, true)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Trilinear,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        mask.SetPixels32(pixels);
+        mask.Apply(true, true);
+        return mask;
+    }
+
     private static Texture2D LoadArt(string name)
     {
         var assembly = typeof(FishingMinigame).Assembly;
@@ -295,7 +322,7 @@ public sealed class FishingMinigame : MonoBehaviour
             filterMode = FilterMode.Trilinear,
             hideFlags = HideFlags.HideAndDontSave
         };
-        if (!ImageConversion.LoadImage(texture, buffer.ToArray(), true))
+        if (!ImageConversion.LoadImage(texture, buffer.ToArray(), name != "Window"))
         {
             Destroy(texture);
             throw new System.IO.InvalidDataException($"Could not load fishing artwork: {name}");
@@ -308,6 +335,7 @@ public sealed class FishingMinigame : MonoBehaviour
         Destroy(glintTexture);
         Destroy(frameTexture);
         Destroy(windowTexture);
+        Destroy(areaWindow);
         Destroy(reelbugTexture);
     }
 }

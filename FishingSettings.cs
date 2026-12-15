@@ -18,19 +18,23 @@ internal sealed class FishingSettings
     private readonly HudTheme theme;
     private readonly Dictionary<MapZone, Color> areaColors = new();
 
-    internal (Color Frame, Color Meter, Color Glint) GetHudColors()
+    internal (Color Frame, Color Meter, Color Glint, Color Window, Color Track) GetHudColors()
     {
         if (theme == HudTheme.Area)
         {
             var manager = GameManager.SilentInstance;
             if (manager && manager.gameMap && areaColors.TryGetValue(manager.gameMap.GetCurrentMapZone(), out var accent))
             {
-                var frame = FrameTint * Color.Lerp(Color.white, accent, 0.55f);
+                Color.RGBToHSV(accent, out var hue, out var saturation, out var value);
+                var pigment = Color.HSVToRGB(hue, Mathf.Min(1f, saturation * 1.85f), value);
+                var track = pigment;
+                track.a = 0.18f;
+                var frame = FrameTint * Color.Lerp(pigment, Color.white, 0.23f);
                 var glint = GlowTint * Color.Lerp(Color.white, accent, 0.32f);
-                return (frame, accent, glint);
+                return (frame, pigment, glint, WindowTint * accent, track);
             }
         }
-        return (FrameTint, MeterTint, GlowTint);
+        return (FrameTint, MeterTint, GlowTint, WindowTint, Color.clear);
     }
 
     internal readonly bool EnableMinigame;
@@ -103,7 +107,7 @@ internal sealed class FishingSettings
         RippleFrequency = Number("Classic", "RippleFrequency", 3.2f, 0, 20, "Secondary wave speed in radians per second.");
 
         theme = file.Bind("HUD", "Theme", HudTheme.Area,
-            "Area uses the current map zone for the frame, meter and glint. Classic uses the same Colors settings everywhere.").Value;
+            "Area uses the current map zone for the frame, track, catch window, meter and glint. Classic uses the same Colors settings everywhere.").Value;
         Scale = Number("HUD", "Scale", 1, 0.4f, 1.9f, "Overall HUD scale.");
         Horizontal = Number("HUD", "CenterX", 50, 0, 100, "Track center as a percentage of screen width.") / 100;
         Vertical = Number("HUD", "CenterY", 50, 0, 100, "Track center as a percentage of screen height.") / 100;
