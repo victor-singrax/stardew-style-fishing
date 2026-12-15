@@ -11,6 +11,12 @@ Launch the mod once, close the game, then edit `BepInEx/config/local.silksongfis
 
 Both modes use the same anonymous marker. The fishing HUD keeps the species hidden until the catch.
 
+## Lures and bite timing
+
+Under `[Fishing]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.
+
+`BiteWaitMultiplier = 1` keeps the original wait. Use `0.5` for half the initial wait, `2` for twice the wait, or `0` to skip that delay. The game still plays its nibble sequence and gives you the usual time to react. The multiplier applies once per rolled delay, even if the lure gets several false nibbles.
+
 ## Adjusting difficulty
 
 Close the game before editing the configuration and restart to apply changes. Use a decimal point and omit the multiplier suffix. Existing settings are preserved. To reset an option, remove its line and relaunch.
@@ -18,6 +24,8 @@ Close the game before editing the configuration and restart to apply changes. Us
 ```ini
 [Fishing]
 Mode = Species
+ChangeLureAnywhere = true
+BiteWaitMultiplier = 1
 StartingProgress = 30
 DifficultyMultiplier = 1
 GainPerSecond = 27

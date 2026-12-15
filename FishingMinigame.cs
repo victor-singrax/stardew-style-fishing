@@ -25,6 +25,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private ManualLogSource log;
     private Fsm fishing;
+    private Fsm pendingWait;
     private Texture2D frameTexture;
     private Texture2D windowTexture;
     private Texture2D reelbugTexture;
@@ -53,9 +54,20 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private static void OnEnterState(Fsm __instance, ref FsmState __0)
     {
-        if (__0?.Name != "Attack" || __instance.Name != "Control" || !__instance.Owner ||
-            !__instance.Owner.name.StartsWith("Linecaster Lure", System.StringComparison.Ordinal) ||
-            instance.fishing == __instance)
+        var state = __0?.Name;
+        if (state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
+            return;
+        if (__instance.Name != "Control" || !__instance.Owner ||
+            !__instance.Owner.name.StartsWith("Linecaster Lure", System.StringComparison.Ordinal))
+            return;
+
+        if (state != "Attack")
+        {
+            if (instance.settings.BiteWaitMultiplier != 1f)
+                instance.AdjustWait(__instance, state);
+            return;
+        }
+        if (instance.fishing == __instance)
             return;
 
         // The lure also handles snagged quest items. Keep their original interaction.
@@ -84,6 +96,29 @@ public sealed class FishingMinigame : MonoBehaviour
         SetActiveState(__instance, minigame);
         __0 = minigame;
         instance.StartRound(__instance);
+    }
+
+    private void AdjustWait(Fsm lure, string state)
+    {
+        // Wait Start rolls the delay. False nibbles return to Wait For Reelbug
+        // with the remaining time, so scale only the first entry after each roll.
+        if (state == "Wait Start")
+        {
+            pendingWait = lure;
+            return;
+        }
+        if (pendingWait != lure)
+            return;
+
+        pendingWait = null;
+        var wait = lure.Variables.FindFsmFloat("Wait Time");
+        if (wait == null || wait.Value <= 0f)
+            return;
+
+        var original = wait.Value;
+        wait.Value = original * settings.BiteWaitMultiplier;
+        if (settings.Diagnostics)
+            log.LogInfo($"Linecaster wait adjusted from {original:F2}s to {wait.Value:F2}s.");
     }
 
     internal static void RememberSelection(GameObject lure, Reelbug candidate)

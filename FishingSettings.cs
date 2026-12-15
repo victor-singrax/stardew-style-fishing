@@ -8,6 +8,8 @@ namespace SilksongFishing;
 internal sealed class FishingSettings
 {
     internal readonly FishingMode Mode;
+    internal readonly bool ChangeLureAnywhere;
+    internal readonly float BiteWaitMultiplier;
     internal readonly float Start, Difficulty, Rise, Fall, MovementSpeed, BarStart;
     internal readonly float Gain, Loss, Window, GainSpread, LossSpread, WindowSpread;
     internal readonly float Amplitude, Frequency, Ripple, RippleFrequency;
@@ -39,6 +41,10 @@ internal sealed class FishingSettings
 
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
+        ChangeLureAnywhere = file.Bind("Fishing", "ChangeLureAnywhere", true,
+            "Switch between unlocked Linecaster lures in the inventory without resting at a bench.").Value;
+        BiteWaitMultiplier = Number("Fishing", "BiteWaitMultiplier", 1, 0, 10,
+            "Scales the initial wait in water. 1 keeps the original timing, 0.5 halves it, 2 doubles it. Nibbles and the hook reaction window keep their original timing.");
         Start = Number("Fishing", "StartingProgress", 30, 1, 99, "Initial catch meter percentage.") / 100;
         Difficulty = Number("Fishing", "DifficultyMultiplier", 1, 0.05f, 10,
             "Gain is divided by this number and loss is multiplied by it. Use 0.75 for easier, 1 for standard, 1.25 for harder.");

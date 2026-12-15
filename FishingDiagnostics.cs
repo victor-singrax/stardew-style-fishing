@@ -4,10 +4,11 @@ using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using HutongGames.PlayMaker;
+using TeamCherry.Localization;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.6.1")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.7.0")]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
@@ -36,6 +37,13 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             Config.SaveOnConfigSet = saveOnSet;
         }
 
+        if (settings.ChangeLureAnywhere)
+        {
+            var check = AccessTools.Method(typeof(InventoryItemToolManager), "CanChangeEquips",
+                new[] { typeof(ToolItemType), typeof(InventoryItemToolManager.CanChangeEquipsTypes), typeof(LocalisedString) });
+            Patch(harmony, check, nameof(AllowLureSwitch), prefix: true);
+        }
+
         if (settings.Diagnostics)
             Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
         Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
@@ -57,6 +65,17 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             harmony.Patch(target, postfix: hook);
 
         Logger.LogInfo($"Monitoring {target.DeclaringType?.Name}.{target.Name}.");
+    }
+
+    private static bool AllowLureSwitch(LocalisedString __2, ref bool __result)
+    {
+        // Only the Linecaster toggle passes this localization key. The game checks
+        // unlocked lures before this call and performs the toggle and UI refresh after it.
+        if (__2.Key != "EQUIP_BENCH_MSG_LURES")
+            return true;
+
+        __result = true;
+        return false;
     }
 
     private static void LogFishingState(Fsm __instance, FsmState __0)
