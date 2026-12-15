@@ -23,11 +23,18 @@ internal static class FishingConfigMenu
         Registry.AddModMenu(Title, () =>
         {
             SimpleMenuScreen root = null;
-            var button = new TextButton(Title, "Edit these settings from the main menu.");
+            bool portuguese = false;
+            var button = new TextButton(Title, FishingMenuPortuguese.Text("Edit these settings from the main menu."));
             button.OnSubmit += () =>
             {
                 if (!AtTitle()) return;
-                MenuScreenNavigation.Show(root ??= CreateRoot(config));
+                bool currentPortuguese = FishingMenuPortuguese.Active;
+                if (root == null || portuguese != currentPortuguese)
+                {
+                    root = CreateRoot(config);
+                    portuguese = currentPortuguese;
+                }
+                MenuScreenNavigation.Show(root);
                 UnityEngine.Debug.Log("Stardew-Style Fishing configuration opened from the main menu.");
             };
             return button;
@@ -43,7 +50,7 @@ internal static class FishingConfigMenu
     private static SimpleMenuScreen CreateRoot(ConfigFile config)
     {
         var root = new SimpleMenuScreen(Title);
-        root.Add(new TextLabel("Settings apply when you enter a save."));
+        root.Add(new TextLabel(FishingMenuPortuguese.Text("Settings apply when you enter a save.")));
         AddSections(root, config, ConfigLayout.Optional, "Fishing", "Species", "Classic");
         root.Add(Link("Visuals", () => Category(config, "Visuals", "Perfect Catch", "HUD", "Colors", "Area Colors")));
         root.Add(Link("Advanced", () => Category(config, "Advanced", "Ratings", "Paths", "Debug", "Logging")));
@@ -52,7 +59,7 @@ internal static class FishingConfigMenu
 
     private static SimpleMenuScreen Category(ConfigFile config, string title, params string[] sections)
     {
-        var screen = new SimpleMenuScreen(title);
+        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text(title));
         AddSections(screen, config, sections);
         return screen;
     }
@@ -70,13 +77,14 @@ internal static class FishingConfigMenu
     private static TextButton Link(string title, Func<SimpleMenuScreen> create)
     {
         SimpleMenuScreen screen = null;
-        var button = new TextButton(title);
+        var button = new TextButton(FishingMenuPortuguese.Text(title));
         button.OnSubmit += () => MenuScreenNavigation.Show(screen ??= create());
         return button;
     }
 
     private static SimpleMenuScreen Page(string title, ConfigEntryBase[] entries, int offset)
     {
+        title = FishingMenuPortuguese.Text(title);
         int pages = (entries.Length + PageSize - 1) / PageSize;
         var screen = new SimpleMenuScreen(pages > 1 ? $"{title} ({offset / PageSize + 1}/{pages})" : title);
         foreach (var entry in entries.Skip(offset).Take(PageSize))
@@ -84,14 +92,17 @@ internal static class FishingConfigMenu
             var type = entry.SettingType;
             var label = Regex.Replace(entry.Definition.Key, @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
             var description = entry.Description.Description;
+            (label, description) = FishingMenuPortuguese.Entry(entry.Definition.Section, entry.Definition.Key, label, description);
             if (type == typeof(bool))
             {
-                AddChoice(screen, entry, label, ChoiceModels.ForBool());
+                AddChoice(screen, entry, label, description, ChoiceModels.ForBool());
                 continue;
             }
             if (type.IsEnum)
             {
-                AddChoice(screen, entry, label, new ListChoiceModel<object>(Enum.GetValues(type).Cast<object>().ToList()));
+                var values = Enum.GetValues(type).Cast<object>()
+                    .Select(value => (value, LocalizedText.Raw(FishingMenuPortuguese.Text(value.ToString()))));
+                AddChoice(screen, entry, label, description, ChoiceModels.ForLocalizedValues(values));
                 continue;
             }
 
@@ -129,11 +140,11 @@ internal static class FishingConfigMenu
             screen.Add(Link("Next Page", () => Page(title, entries, offset + PageSize)));
         return screen;
     }
-    private static void AddChoice<T>(SimpleMenuScreen screen, ConfigEntryBase entry, string label, ListChoiceModel<T> choice)
+    private static void AddChoice<T>(SimpleMenuScreen screen, ConfigEntryBase entry, string label, string description, ListChoiceModel<T> choice)
     {
         choice.SetValue((T)entry.BoxedValue);
         choice.OnValueChanged += value => { if (AtTitle()) entry.BoxedValue = value; };
-        var element = new ChoiceElement<T>(label, choice, entry.Description.Description);
+        var element = new ChoiceElement<T>(label, choice, description);
         FitDescription(element.DescriptionText);
         screen.Add(element);
     }
