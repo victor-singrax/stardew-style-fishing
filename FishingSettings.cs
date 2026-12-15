@@ -46,6 +46,7 @@ internal sealed class FishingSettings
         return (WindowTint, Color.clear);
     }
 
+    internal readonly bool AutoHook, ShowReelbugIcon;
     internal readonly bool LureIcons;
     internal readonly bool LureMeterEffects;
     internal readonly Color LavaMeter, LifebloodMeter;
@@ -94,6 +95,10 @@ internal sealed class FishingSettings
             "Use an equal chance for every collectible reelbug at valid fishing spots, regardless of area or lure.").Value;
         EnableMinigame = file.Bind(ConfigLayout.Optional, "EnableMinigame", true,
             "Replace vanilla reeling with the fishing minigame. Other fishing features remain available when disabled.").Value;
+        AutoHook = file.Bind(ConfigLayout.Optional, "AutoHook", false,
+            "Start the minigame automatically on a real bite. You still need to reel in the fish. Requires EnableMinigame.").Value;
+        ShowReelbugIcon = file.Bind(ConfigLayout.Optional, "ShowReelbugIcon", false,
+            "Show the hooked species using its in-game collection icon. Falls back to the usual marker when unavailable.").Value;
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
         LinecasterCatalog = file.Bind(ConfigLayout.Optional, "LinecasterCatalog", true,

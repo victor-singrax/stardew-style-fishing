@@ -44,6 +44,8 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D reelbugTexture;
     private Texture2D lavaIcon;
     private Texture2D lifebloodIcon;
+    private Fsm pendingHook;
+    private Sprite speciesIcon;
     private Texture2D activeIcon;
     private Texture2D glintTexture;
     private PerfectCatch perfect;
@@ -83,12 +85,19 @@ public sealed class FishingMinigame : MonoBehaviour
     private static void OnEnterState(Fsm __instance, ref FsmState __0)
     {
         var state = __0?.Name;
-        if (state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
+        if (state != "Hooked" && state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
             return;
         if (__instance.Name != "Control" || !__instance.Owner ||
             !__instance.Owner.name.StartsWith("Linecaster Lure", System.StringComparison.Ordinal))
             return;
 
+        if (state == "Hooked")
+        {
+            // Let the lure finish its bite effects before sending the normal pull event.
+            if (instance.settings.AutoHook && instance.settings.EnableMinigame)
+                instance.pendingHook = __instance;
+            return;
+        }
         if (state != "Attack")
         {
             if (instance.settings.BiteWaitMultiplier != 1f)
@@ -167,6 +176,7 @@ public sealed class FishingMinigame : MonoBehaviour
         selectedLure = null;
         selectedReelbug = null;
 
+        SetSpeciesIcon(reelbug);
         if (settings.Mode == FishingMode.Classic)
             return null;
         if (!reelbug)
@@ -179,6 +189,16 @@ public sealed class FishingMinigame : MonoBehaviour
         if (result == null && !reelbug.name.StartsWith("Junk", System.StringComparison.Ordinal))
             log.LogWarning("Unknown reelbug. Using classic movement.");
         return result;
+    }
+
+    private void SetSpeciesIcon(Reelbug fish)
+    {
+        var item = settings.ShowReelbugIcon && fish ? fish.GetCollectibleReelbug() : null;
+        speciesIcon = item ? item.GetCollectionIcon() : null;
+        // Tight or rotated atlas entries cannot be drawn as a rectangular GUI crop.
+        if (speciesIcon && speciesIcon.packed && (speciesIcon.packingMode == SpritePackingMode.Tight ||
+            speciesIcon.packingRotation != SpritePackingRotation.None))
+            speciesIcon = null;
     }
 
     private void StartRound(Fsm fsm)
@@ -266,6 +286,14 @@ public sealed class FishingMinigame : MonoBehaviour
             practicing = true;
             alignedSeconds = 0f;
             practiceResult = "";
+            speciesIcon = null;
+            if (settings.ShowReelbugIcon)
+                foreach (var fish in GlobalSettings.Reelbugs.GetAllReelbugs())
+                    if (fish && fish.name == practiceNames[practiceIndex])
+                    {
+                        SetSpeciesIcon(fish);
+                        break;
+                    }
             InitializeRound(SpeciesProfile.Find(practiceNames[practiceIndex]).WithRating(practiceRating), null);
         }
         if (practicing)
@@ -280,6 +308,15 @@ public sealed class FishingMinigame : MonoBehaviour
     private void Update()
     {
         var manager = GameManager.SilentInstance;
+        if (pendingHook != null && manager && !manager.IsGamePaused())
+        {
+            var lure = pendingHook;
+            pendingHook = null;
+            if (fishing == null && lure.Owner && lure.Owner.isActiveAndEnabled &&
+                lure.ActiveStateName == "Hooked" &&
+                lure.Variables.FindFsmBool("Send Snagged Item Events")?.Value != true)
+                lure.Event("ATTACK");
+        }
         if (settings.PracticeMode && manager && manager.IsGamePaused() && fishing == null)
         {
             if (practiceOpen || (Input.GetKeyDown(KeyCode.F8) && manager.IsGameplayScene()))
@@ -429,7 +466,19 @@ public sealed class FishingMinigame : MonoBehaviour
             var fishDrift = (won ? -settings.WinLift : settings.EscapeDrop) * exit;
             var iconSize = new Vector2(57, 39) * settings.IconScale;
             var iconCenter = new Vector2(70, fishCenter + fishDrift);
-            Draw(activeIcon, new Rect(iconCenter - iconSize * 0.5f, iconSize), fishTint);
+            if (speciesIcon && speciesIcon.texture)
+            {
+                var texture = speciesIcon.texture;
+                var rect = speciesIcon.textureRect;
+                var size = rect.size * (54f * settings.IconScale / Mathf.Max(1f, rect.width, rect.height));
+                var uv = new Rect(rect.x / texture.width, rect.y / texture.height,
+                    rect.width / texture.width, rect.height / texture.height);
+                fishTint.a *= fade;
+                GUI.color = fishTint;
+                GUI.DrawTextureWithTexCoords(new Rect(origin + (iconCenter - size * 0.5f) * scale, size * scale), texture, uv);
+            }
+            else
+                Draw(activeIcon, new Rect(iconCenter - iconSize * 0.5f, iconSize), fishTint);
 
             if (fillHeight > 0f)
             {
