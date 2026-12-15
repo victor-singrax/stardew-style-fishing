@@ -29,6 +29,8 @@ internal static class ConfigLayout
 
         pending.Remove(new ConfigDefinition("Perfect Catch", "ShowIndicator"));
         pending.Remove(new ConfigDefinition("Species", "WindowVariation"));
+        pending.Remove(new ConfigDefinition("Feedback", "CrossingSound"));
+        pending.Remove(new ConfigDefinition("Feedback", "CrossingVolume"));
 
         // Let older installations pick up the new palette once, preserving custom tints.
         if (File.Exists(config.ConfigFilePath) &&

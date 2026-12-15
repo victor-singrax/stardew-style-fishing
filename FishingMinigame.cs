@@ -97,7 +97,6 @@ public sealed partial class FishingMinigame : MonoBehaviour
         perfect = new PerfectCatch(gameObject, settings, log);
         fishing = pendingHook = hookedLure = null;
         pulseLength = 0f;
-        if (crossingSource) crossingSource.Stop();
         selectedLure = null;
         selectedReelbug = null;
         selectedWater = null;
@@ -352,7 +351,6 @@ public sealed partial class FishingMinigame : MonoBehaviour
         progress = settings.Start;
         perfectWin = false;
         perfect.Reset();
-        BeginFeedback();
         if (settings.Diagnostics && !practicing) log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
     }
 
@@ -497,10 +495,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
         var rate = aligned ? gain : -loss;
         progress = Mathf.Clamp01(progress + rate * dt);
         if (progress is > 0f and < 1f)
-        {
-            TrackCrossing(aligned);
             return;
-        }
 
         // Let the game resolve the catch immediately while the HUD fades independently.
         var won = progress >= 1f;
@@ -841,7 +836,6 @@ public sealed partial class FishingMinigame : MonoBehaviour
     private void OnDestroy()
     {
         perfect?.Destroy();
-        if (crossingSource) Destroy(crossingSource);
         Destroy(glintTexture);
         if (halo) Destroy(halo);
         Destroy(frameTexture);

@@ -70,8 +70,6 @@ internal sealed class FishingSettings
     internal readonly float FadeIn, FadeOut, LightTime, DimOpacity, Opacity;
     internal readonly float EntryScale, EntryDrift, WinDrift, EscapeDrift, WinLift, EscapeDrop, WinPulse;
     internal readonly Color FrameTint, MarkerTint, WindowTint, DimTint, MeterTint, GlowTint;
-    internal readonly bool CrossingSound;
-    internal readonly float CrossingVolume;
     internal readonly FishingRumble Rumble;
     internal readonly bool Diagnostics;
     internal readonly bool PracticeMode;
@@ -215,9 +213,6 @@ internal sealed class FishingSettings
         areaColors[MapZone.SWAMP] = Tint("Swamp", "D4E479", "Area Colors");
         areaColors[MapZone.AQUEDUCT] = Tint("Aqueduct", "8EE4DA", "Area Colors");
         areaColors[MapZone.KELP_FOREST] = Tint("Kelp Forest", "5BE6BF", "Area Colors");
-        CrossingSound = file.Bind("Feedback", "CrossingSound", true,
-            "Play a short click when the fish enters or leaves the catch bar.").Value;
-        CrossingVolume = Number("Feedback", "CrossingVolume", 0.18f, 0f, 1f, "Volume of the catch bar clicks.");
         Rumble = file.Bind("Feedback", "Rumble", FishingRumble.Original,
             "Keep game vibration, pulse on bite and result, or mute during the minigame.").Value;
         PracticeMode = file.Bind("Debug", "PracticeMode", false,
