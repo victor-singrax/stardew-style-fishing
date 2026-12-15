@@ -329,7 +329,7 @@ public sealed class FishingMinigame : MonoBehaviour
         hudColors = settings.GetHudColors(water);
         profile = target;
         fishMotion = profile != null && settings.Movement == FishMovement.Dynamic
-            ? new FishMotion(profile, movementSeeds.Next()) : null;
+            ? new FishMotion(profile, movementSeeds.Next(), settings.MovementSpeed) : null;
         (halfBar, gain, loss) = settings.Rates(profile);
         exitRemaining = 0f;
         alignmentLight = 1f;

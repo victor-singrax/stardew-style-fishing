@@ -15,6 +15,7 @@ Under **Fishing → Bar Physics**, choose `Inertia` (default) or `Classic`. With
 
 - `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
 - In **Fishing → Fish Movement**, `Dynamic` (default) samples each species’ path for destinations and timing, with variable pauses, bursts and excursions away from the edges. Choose `Fixed` for the original repeating path. For the previous meter balance, use 27 gain and 17 loss per second.
+  Dynamic fish alternate active bursts with longer rests near their preferred depth. Rest duration ranges from 3.5–3.8 seconds at rating 0 to 2–2.3 seconds at rating 100, independent of FishSpeed.
 - `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.
 
 Both modes use an anonymous marker. The fishing HUD keeps the species hidden until the catch.
