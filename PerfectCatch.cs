@@ -9,7 +9,6 @@ internal sealed class PerfectCatch
     private AudioSource source;
     private AudioClip chime;
     private float outside;
-    internal float Indicator { get; private set; }
     internal bool Eligible => settings.PerfectEnabled && outside <= settings.GracePeriod + 0.000001f;
 
     internal PerfectCatch(GameObject host, FishingSettings options, BepInEx.Logging.ManualLogSource log)
@@ -42,13 +41,13 @@ internal sealed class PerfectCatch
     internal void Reset()
     {
         outside = 0;
-        Indicator = Eligible && settings.ShowIndicator ? 1f : 0f;
     }
 
-    internal void Track(bool aligned, float dt)
+    internal void Track(bool aligned, float elapsed, float dt)
     {
-        if (!aligned) outside += dt;
-        if (!Eligible) Indicator = Mathf.MoveTowards(Indicator, 0f, dt / 0.18f);
+        // Count only the part of a frame that falls after the opening grace period.
+        if (!aligned && elapsed > settings.InitialGracePeriod)
+            outside += Mathf.Min(dt, elapsed - settings.InitialGracePeriod);
     }
 
     internal void Celebrate(bool practice)

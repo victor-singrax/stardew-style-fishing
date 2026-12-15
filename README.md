@@ -72,9 +72,9 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 
 ## Perfect catches
 
-A gold diamond above the track indicates that a perfect catch is still possible. The default allowance is 0.15 seconds **total** outside the window, including separate slips. Once that allowance is exceeded, the diamond fades. A perfect win triggers a gold sweep, silk sparks, a short "Perfect!" label and two ascending chimes. The effect is cosmetic and works in practice too.
+Perfect catches ignore misses during the first 0.5 seconds. Afterward, you have 0.15 seconds of cumulative time outside the window. A perfect win triggers a gold sweep, silk sparks, a short "Perfect!" label and two ascending chimes. The effect is cosmetic and works in practice too.
 
-Under `[Perfect Catch]`, use `Enabled` to toggle the feature or `GracePeriod` to adjust the allowance in seconds. Set it to zero for strict tracking. Toggle `ShowIndicator`, `ShowText`, `Particles` and `Sound` independently. `SoundVolume` ranges from 0 to 1 and defaults to 0.7.
+Under `[Perfect Catch]`, use `Enabled` to toggle the feature or `GracePeriod` to adjust the allowance in seconds. Use `InitialGracePeriod` to adjust the opening interval. Set both periods to zero for strict tracking. Toggle `ShowText`, `Particles` and `Sound` independently. `SoundVolume` ranges from 0 to 1 and defaults to 0.7.
 
 ## Fishing practice
 

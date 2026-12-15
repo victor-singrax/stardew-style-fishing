@@ -47,7 +47,6 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D activeIcon;
     private Texture2D glintTexture;
     private PerfectCatch perfect;
-    private Texture2D diamond;
     private float exitDuration;
     private bool perfectWin;
     private float exitRemaining;
@@ -73,8 +72,6 @@ public sealed class FishingMinigame : MonoBehaviour
         }
         glintTexture = LoadArt("Glint");
         perfect = new PerfectCatch(gameObject, settings, log);
-        if (settings.PerfectEnabled && settings.ShowIndicator)
-            diamond = LoadArt("Perfect");
         if (settings.LureMeterEffects || settings.PerfectEnabled)
             halo = CreateHalo();
         instance = this;
@@ -330,7 +327,7 @@ public sealed class FishingMinigame : MonoBehaviour
             settings.Ripple * Mathf.Sin(time * settings.RippleFrequency));
         var aligned = Mathf.Abs(fish - bar) <= halfBar;
         alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, settings.LightTime > 0 ? dt / settings.LightTime : 1f);
-        perfect.Track(aligned, dt);
+        perfect.Track(aligned, elapsed, dt);
         if (practicing && aligned) alignedSeconds += dt;
         var rate = aligned ? gain : -loss;
         progress = Mathf.Clamp01(progress + rate * dt);
@@ -481,12 +478,6 @@ public sealed class FishingMinigame : MonoBehaviour
                     glint * new Color(1f, 1f, 1f, Mathf.Clamp01(glow * settings.Glow)));
             }
 
-            if (diamond && perfect.Indicator > 0f)
-            {
-                float strength = perfect.Indicator;
-                Draw(halo, new Rect(51, 11, 38, 40), new Color(1f, 0.67f, 0.1f, strength * 0.7f));
-                Draw(diamond, new Rect(61, 17, 18, 28), new Color(1f, 1f, 1f, strength));
-            }
             if (perfectWin)
             {
                 float sweep = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(exit * 1.8f));
@@ -601,7 +592,6 @@ public sealed class FishingMinigame : MonoBehaviour
     private void OnDestroy()
     {
         perfect?.Destroy();
-        if (diamond) Destroy(diamond);
         Destroy(glintTexture);
         if (halo) Destroy(halo);
         Destroy(frameTexture);

@@ -24,6 +24,8 @@ internal static class ConfigLayout
         if (pending == null)
             return;
 
+        pending.Remove(new ConfigDefinition("Perfect Catch", "ShowIndicator"));
+
         // Let older installations pick up the new palette once, preserving custom tints.
         if (File.Exists(config.ConfigFilePath) &&
             File.ReadLines(config.ConfigFilePath).FirstOrDefault() is string header &&

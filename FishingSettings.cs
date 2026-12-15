@@ -65,8 +65,8 @@ internal sealed class FishingSettings
     internal readonly Color FrameTint, MarkerTint, WindowTint, DimTint, MeterTint, GlowTint;
     internal readonly bool Diagnostics;
     internal readonly bool PracticeMode;
-    internal readonly bool PerfectEnabled, ShowIndicator, ShowPerfectText, PerfectParticles, PerfectSound;
-    internal readonly float GracePeriod, SoundVolume;
+    internal readonly bool PerfectEnabled, ShowPerfectText, PerfectParticles, PerfectSound;
+    internal readonly float InitialGracePeriod, GracePeriod, SoundVolume;
 
     internal FishingSettings(ConfigFile file)
     {
@@ -123,8 +123,8 @@ internal sealed class FishingSettings
 
         const string perfect = "Perfect Catch";
         PerfectEnabled = file.Bind(perfect, "Enabled", true, "Celebrate perfect catches in fishing and practice.").Value;
-        GracePeriod = Number(perfect, "GracePeriod", 0.15f, 0f, 5f, "Total seconds allowed outside the catch window per round.");
-        ShowIndicator = file.Bind(perfect, "ShowIndicator", true, "Show a golden diamond while a perfect catch is possible.").Value;
+        InitialGracePeriod = Number(perfect, "InitialGracePeriod", 0.5f, 0f, 5f, "Ignore misses during these opening seconds when judging a perfect catch.");
+        GracePeriod = Number(perfect, "GracePeriod", 0.15f, 0f, 5f, "Total seconds allowed outside the catch window after the opening grace period.");
         ShowPerfectText = file.Bind(perfect, "ShowText", true, "Show Perfect! above the HUD on a perfect catch.").Value;
         PerfectParticles = file.Bind(perfect, "Particles", true, "Show silk sparks on a perfect catch.").Value;
         PerfectSound = file.Bind(perfect, "Sound", true, "Play a two-note chime on a perfect catch.").Value;
