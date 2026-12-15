@@ -43,24 +43,18 @@ internal sealed class FishMotion
         var leg = profile.SampleLeg(random);
         float spread = 0.08f + difficulty * 0.14f;
         bool dart = random.NextDouble() < difficulty * difficulty * 0.32f;
-        target = leg.Height / 100f + Range(-spread, spread);
+        target = 0.5f + (leg.Height / 100f - 0.5f) * 1.18f + Range(-spread, spread);
         if (dart) target = start < 0.5f ? Range(0.66f, 0.96f) : Range(0.04f, 0.34f);
 
-        // Alternate excursions to either edge with time in open water.
-        if (start < 0.34f)
-        {
-            target = Range(0.48f, 0.74f + difficulty * 0.17f);
-            leaveBottomUntil = departure + Range(1.8f, 2.8f);
-        }
-        else if (start > 0.66f)
-        {
-            target = Range(0.26f - difficulty * 0.17f, 0.52f);
-            leaveTopUntil = departure + Range(1.8f, 2.8f);
-        }
-        else if (departure < leaveTopUntil && target > 0.57f)
-            target = Range(0.39f, 0.57f);
-        else if (departure < leaveBottomUntil && target < 0.43f)
-            target = Range(0.43f, 0.61f);
+        // Let fish rest at their preferred depths. Limit repeated visits to
+        // the same edge without forcing a stop in the middle after each trip.
+        if (start < 0.34f) leaveBottomUntil = departure + Range(1.6f, 2.4f);
+        if (start > 0.66f) leaveTopUntil = departure + Range(1.6f, 2.4f);
+        bool avoidBottom = departure < leaveBottomUntil;
+        bool avoidTop = departure < leaveTopUntil;
+        bool detour = (avoidBottom && target < 0.37f) || (avoidTop && target > 0.63f);
+        if (detour)
+            target = Range(avoidBottom ? 0.39f : 0.09f, avoidTop ? 0.61f : 0.91f);
 
         target = Math.Clamp(target, 0.04f, 0.96f);
         float distance = Math.Abs(target - start);
@@ -69,7 +63,9 @@ internal sealed class FishMotion
         duration *= dart ? 0.54f : 1.14f - difficulty * 0.32f;
         if (start < 0.34f || target < 0.34f || start > 0.66f || target > 0.66f) duration = Math.Min(duration, 0.76f);
         arrival = departure + Math.Max(duration, distance / (0.75f + difficulty * 0.85f));
-        float pause = Range(0f, 0.44f - difficulty * 0.32f);
-        nextMove = arrival + (target < 0.34f || target > 0.66f ? pause * 0.35f : pause);
+        float pause = Range(0.12f, 0.56f - difficulty * 0.29f);
+        if (detour || dart) pause *= 0.25f;
+        else if (target < 0.34f || target > 0.66f) pause *= 1.4f;
+        nextMove = arrival + pause;
     }
 }
