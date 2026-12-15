@@ -134,11 +134,11 @@ internal static class FishingConfigMenu
     {
         var rect = text.rectTransform;
         rect.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Horizontal, 790f);
-        rect.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Vertical, 34f);
+        rect.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Vertical, 68f);
         text.horizontalOverflow = UnityEngine.HorizontalWrapMode.Wrap;
         text.verticalOverflow = UnityEngine.VerticalWrapMode.Truncate;
         text.resizeTextForBestFit = true;
-        text.resizeTextMinSize = 12;
-        text.resizeTextMaxSize = 20;
+        text.resizeTextMinSize = 26;
+        text.resizeTextMaxSize = 36;
     }
 }
