@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="62" height="42">
+ <defs>
+  <linearGradient id="tide" x2=".25" y2="1">
+   <stop stop-color="#2272ff"/><stop offset=".55" stop-color="#34ccff"/><stop offset="1" stop-color="#d8ffff"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#040f26" stroke-width="2.5" stroke-linejoin="round" fill="url(#tide)">
+  <path d="M27 18Q25 5 37 3Q35 10 46 14M27 24Q26 37 39 39L43 29"/>
+  <path d="M22 21C14 20 12 8 5 10Q4 18 10 21Q4 25 5 33C12 34 15 22 22 21Z"/>
+  <path d="M16 21C25 15 29 8 43 10Q54 11 58 21Q52 33 39 32C30 32 22 25 16 21Z"/>
+  <path d="M38 11Q29 20 37 31M30 13Q22 20 30 28" fill="none"/>
+  <circle cx="48" cy="19" r="4" fill="#040f26"/>
+ </g>
+ <g fill="#ecffff">
+  <path d="M31 16Q25 24 31 24Q36 24 31 16Z"/>
+  <circle cx="49" cy="18" r="1.5"/><circle cx="40" cy="25" r="1.8"/><circle cx="44" cy="27" r="1.1"/>
+ </g>
+</svg>

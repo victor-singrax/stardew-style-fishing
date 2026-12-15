@@ -34,6 +34,9 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D windowTexture;
     private Texture2D areaWindow;
     private Texture2D reelbugTexture;
+    private Texture2D lavaIcon;
+    private Texture2D lifebloodIcon;
+    private Texture2D activeIcon;
     private Texture2D glintTexture;
     private float exitRemaining;
     private float alignmentLight;
@@ -51,6 +54,11 @@ public sealed class FishingMinigame : MonoBehaviour
         windowTexture = LoadArt("Window");
         areaWindow = CreateWindowMask(windowTexture);
         reelbugTexture = LoadArt("Reelbug");
+        if (settings.LureIcons)
+        {
+            lavaIcon = LoadArt("ReelbugLava");
+            lifebloodIcon = LoadArt("ReelbugLifeblood");
+        }
         glintTexture = LoadArt("Glint");
         if (settings.LureMeterEffects)
             halo = CreateHalo();
@@ -164,6 +172,12 @@ public sealed class FishingMinigame : MonoBehaviour
     private void StartRound(Fsm fsm)
     {
         activeLure = (Reelbug.LureTypes)PlayerData.instance.LinecasterToolState;
+        activeIcon = activeLure switch
+        {
+            Reelbug.LureTypes.Lava when settings.LureIcons => lavaIcon,
+            Reelbug.LureTypes.Lifeblood when settings.LureIcons => lifebloodIcon,
+            _ => reelbugTexture
+        };
         hudColors = settings.GetHudColors(selectedLure == fsm.Owner.gameObject ? selectedWater : null);
         selectedWater = null;
         profile = ResolveProfile(fsm);
@@ -277,7 +291,7 @@ public sealed class FishingMinigame : MonoBehaviour
             var fishDrift = (won ? -settings.WinLift : settings.EscapeDrop) * exit;
             var iconSize = new Vector2(57, 39) * settings.IconScale;
             var iconCenter = new Vector2(70, fishCenter + fishDrift);
-            Draw(reelbugTexture, new Rect(iconCenter - iconSize * 0.5f, iconSize), fishTint);
+            Draw(activeIcon, new Rect(iconCenter - iconSize * 0.5f, iconSize), fishTint);
 
             if (fillHeight > 0f)
             {
@@ -404,5 +418,7 @@ public sealed class FishingMinigame : MonoBehaviour
         Destroy(windowTexture);
         Destroy(areaWindow);
         Destroy(reelbugTexture);
+        if (lavaIcon) Destroy(lavaIcon);
+        if (lifebloodIcon) Destroy(lifebloodIcon);
     }
 }

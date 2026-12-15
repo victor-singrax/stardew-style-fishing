@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="62" height="42">
+ <defs>
+  <linearGradient id="ember" x2="0" y2="1">
+   <stop stop-color="#ff5221"/><stop offset=".56" stop-color="#ffae26"/><stop offset="1" stop-color="#fff7aa"/>
+  </linearGradient>
+ </defs>
+ <g stroke="#160e15" stroke-width="2.5" stroke-linejoin="round" fill="url(#ember)">
+  <path d="M26 17Q31 11 29 5L35 8L39 2L45 13M27 26L30 35L34 33L40 39L44 28"/>
+  <path d="M23 21Q14 19 5 9L8 18L5 21L8 24L5 33Q15 24 23 21Z"/>
+  <path d="M16 21C25 15 29 8 43 10Q54 11 58 21Q52 33 39 32C30 32 22 25 16 21Z"/>
+  <path d="M31 13L27 20L32 27M40 11L35 18L38 22L35 30" fill="none"/>
+  <circle cx="48" cy="19" r="4" fill="#160e15"/>
+ </g>
+ <path d="M32 17L30 20L34 24L33 20L35 17Z" fill="#fff9b7"/>
+ <circle cx="49" cy="18" r="1.5" fill="#ff9737"/>
+</svg>

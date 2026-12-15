@@ -46,6 +46,7 @@ internal sealed class FishingSettings
         return (WindowTint, Color.clear);
     }
 
+    internal readonly bool LureIcons;
     internal readonly bool LureMeterEffects;
     internal readonly Color LavaMeter, LifebloodMeter;
     internal readonly bool EnableMinigame;
@@ -123,6 +124,8 @@ internal sealed class FishingSettings
         Horizontal = Number("HUD", "CenterX", 50, 0, 100, "Track center as a percentage of screen width.") / 100;
         Vertical = Number("HUD", "CenterY", 50, 0, 100, "Track center as a percentage of screen height.") / 100;
         IconScale = Number("HUD", "IconScale", 1, 0.4f, 1.25f, "Reelbug marker scale.");
+        LureIcons = file.Bind("HUD", "LureIcons", true,
+            "Match the fish icon to the equipped lure. Disable to use the classic icon for all lures.").Value;
         LureMeterEffects = file.Bind("HUD", "LureMeterEffects", true,
             "Animate the progress meter for Lava and Lifeblood lures in both HUD themes. Disable to use the classic meter for every lure.").Value;
         Glow = Number("HUD", "Glow", 1, 0, 2, "Meter tip brightness. Zero hides the glint.");

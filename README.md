@@ -11,7 +11,7 @@ Launch the mod once, close the game, then edit `BepInEx/config/StardewStyleFishi
 - `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths, catch windows and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
 - `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.
 
-Both modes use the same anonymous marker. The fishing HUD keeps the species hidden until the catch.
+Both modes use an anonymous marker. The fishing HUD keeps the species hidden until the catch.
 
 ## Linecaster catalog
 
@@ -35,7 +35,7 @@ Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true`
 
 ## HUD themes
 
-Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area colors the track and catch window from the current fishing zone. Fishing zones have editable six-digit RGB values under `[Area Colors]`. The fish marker uses its own color. Global catches use the fishing location, keeping the species a surprise.
+Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area colors the track and catch window from the current fishing zone. Fishing zones have editable six-digit RGB values under `[Area Colors]`. The fish icon follows the equipped lure. Set `LureIcons = false` under `[HUD]` to use the classic icon independently of the meter effects. Global catches use the fishing location, keeping the species a surprise.
 
 Contaminated water in the Putrified Ducts uses the Bilewater tint. Pale Lake uses the Aqueduct tint. Pharloom Bay, Bay Fort and Undersea use the classic HUD, while the Drowned Depths use Kelp Forest.
 
