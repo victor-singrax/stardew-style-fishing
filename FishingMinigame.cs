@@ -22,6 +22,10 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D frameTexture;
     private Texture2D windowTexture;
     private Texture2D reelbugTexture;
+    private Texture2D glintTexture;
+    private const float ExitDuration = 0.3f;
+    private float exitRemaining;
+    private float alignmentLight;
     private float elapsed;
     private float bar;
     private float fish;
@@ -33,6 +37,7 @@ public sealed class FishingMinigame : MonoBehaviour
         frameTexture = LoadArt("Frame");
         windowTexture = LoadArt("Window");
         reelbugTexture = LoadArt("Reelbug");
+        glintTexture = LoadArt("Glint");
         instance = this;
         var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
         harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnEnterState)));
@@ -77,6 +82,8 @@ public sealed class FishingMinigame : MonoBehaviour
     private void StartRound(Fsm fsm)
     {
         fishing = fsm;
+        exitRemaining = 0f;
+        alignmentLight = 1f;
         elapsed = 0f;
         bar = 0.5f;
         fish = 0.5f;
@@ -87,7 +94,11 @@ public sealed class FishingMinigame : MonoBehaviour
     private void Update()
     {
         if (fishing == null)
+        {
+            if (exitRemaining > 0f)
+                exitRemaining = Mathf.Max(0f, exitRemaining - Time.deltaTime);
             return;
+        }
 
         if (!fishing.Owner || !fishing.Owner.isActiveAndEnabled || fishing.ActiveStateName != MinigameState)
         {
@@ -106,10 +117,13 @@ public sealed class FishingMinigame : MonoBehaviour
         bar = Mathf.Clamp(bar + (held ? 0.65f : -0.52f) * dt, HalfBar, 1f - HalfBar);
         fish = 0.5f + 0.23f * Mathf.Sin(elapsed * 1.65f) + 0.12f * Mathf.Sin(elapsed * 3.2f);
         var aligned = Mathf.Abs(fish - bar) <= HalfBar;
+        alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, dt / 0.12f);
         progress = Mathf.Clamp01(progress + (aligned ? 0.27f : -0.16f) * dt);
         if (progress is > 0f and < 1f && elapsed < 20f)
             return;
 
+        // Let the game resolve the catch immediately while the HUD fades independently.
+        exitRemaining = ExitDuration;
         var won = progress >= 1f;
         var fsm = fishing;
         fishing = null;
@@ -119,23 +133,31 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void OnGUI()
     {
-        if (fishing == null || !fishing.Owner || Event.current.type != EventType.Repaint ||
+        if (Event.current.type != EventType.Repaint || (fishing == null && exitRemaining <= 0f) ||
             !GameManager.SilentInstance || GameManager.SilentInstance.IsGamePaused())
             return;
 
-        // Use a single coordinate system so both endpoints line up at any resolution.
+        var entrance = Mathf.SmoothStep(0f, 1f, elapsed / 0.2f);
+        var exit = fishing == null ? 1f - exitRemaining / ExitDuration : 0f;
+        var won = progress >= 1f;
+        var pulse = Mathf.Sin(exit * Mathf.PI);
+        var fade = entrance * (1f - Mathf.SmoothStep(0f, 1f, exit));
         var scale = Mathf.Min(Screen.height / 1080f, Screen.width / 900f);
+        scale *= Mathf.Lerp(0.95f, 1f, entrance);
+        var drift = 10f * (1f - entrance) + (won ? -12f : 18f) * exit;
         var origin = new Vector2(Screen.width * 0.5f - 70f * scale,
-            Screen.height * 0.5f - 260f * scale);
+            Screen.height * 0.5f + (drift - 260f) * scale);
         var previous = GUI.color;
-        var aligned = Mathf.Abs(fish - bar) <= HalfBar;
-        var fade = Mathf.SmoothStep(0f, 1f, elapsed / 0.14f);
 
-        void Draw(Texture texture, Rect bounds, Color tint)
+        void Draw(Texture texture, Rect bounds, Color tint, float radius = 0f)
         {
             tint.a *= fade;
             GUI.color = tint;
-            GUI.DrawTexture(new Rect(origin + bounds.position * scale, bounds.size * scale), texture);
+            var rect = new Rect(origin + bounds.position * scale, bounds.size * scale);
+            if (radius > 0f)
+                GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill, true, 0f, Color.white, 0f, radius * scale);
+            else
+                GUI.DrawTexture(rect, texture);
         }
 
         try
@@ -147,11 +169,25 @@ public sealed class FishingMinigame : MonoBehaviour
             var barTop = bottom - (bar + HalfBar) * trackLength;
             var fishCenter = bottom - fish * trackLength;
             var fillHeight = progress * trackLength;
-            var windowTint = aligned ? Color.white : new Color(0.78f, 0.77f, 0.91f, 0.8f);
+            var dim = new Color(0.78f, 0.77f, 0.91f, 0.8f);
+            var windowTint = Color.Lerp(dim, Color.white, alignmentLight);
             Draw(windowTexture, new Rect(37, barTop, 66, barHeight), windowTint);
-            Draw(reelbugTexture, new Rect(39, fishCenter - 21, 62, 42), Color.white);
-            var silk = new Color(1f, 0.95f, 0.82f);
-            Draw(Texture2D.whiteTexture, new Rect(114, bottom - fillHeight, 10, fillHeight), silk);
+
+            var fishTint = won ? Color.white : Color.Lerp(Color.white, dim, pulse);
+            var fishDrift = won ? -8f * exit : 24f * exit;
+            Draw(reelbugTexture, new Rect(41.5f, fishCenter - 19.5f + fishDrift, 57, 39), fishTint);
+
+            if (fillHeight > 0f)
+            {
+                var silk = new Color(1f, 0.95f, 0.82f);
+                var tip = bottom - fillHeight;
+                Draw(Texture2D.whiteTexture, new Rect(114, tip, 10, fillHeight), silk,
+                    Mathf.Min(2f, fillHeight * 0.5f));
+                var glow = Mathf.Clamp01(fillHeight / 10f) * (0.62f + 0.26f * alignmentLight);
+                var size = won ? 1f + pulse : 1f;
+                Draw(glintTexture, new Rect(119 - 18 * size, tip - 16 * size, 36 * size, 32 * size),
+                    new Color(1f, 1f, 1f, glow));
+            }
         }
         finally
         {
@@ -182,6 +218,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void OnDestroy()
     {
+        Destroy(glintTexture);
         Destroy(frameTexture);
         Destroy(windowTexture);
         Destroy(reelbugTexture);

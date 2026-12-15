@@ -27,5 +27,8 @@
 <path d="M35 79Q31 260 35 441M105 79Q109 260 105 441" stroke="#b7b6b8" fill="none" opacity=".75"/>
 <path d="M70 80V440" stroke="#9897ac" stroke-dasharray="2 9" opacity=".48"/>
 <rect x="112" y="75" width="14" height="370" rx="7" fill="#090917" stroke="#ece8df" stroke-width="1.6"/>
+<g stroke="#090b15" stroke-width="2.2" stroke-linejoin="round" opacity=".86">
+ <use href="#crest"/><use href="#crest" transform="translate(0 520) scale(1 -1)"/>
+</g>
 <use href="#crest"/><use href="#crest" transform="translate(0 520) scale(1 -1)"/>
 </svg>
