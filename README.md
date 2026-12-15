@@ -4,7 +4,7 @@ A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug 
 
 ## Fishing modes
 
-Launch the mod once, close the game, then edit `BepInEx/config/local.silksongfishing.diagnostics.cfg` and relaunch. Choose one value for `Mode` under `[Fishing]`.
+Launch the mod once, close the game, then edit `BepInEx/config/local.silksongfishing.diagnostics.cfg` and relaunch. Set `EnableMinigame = false` under `[Fishing]` to use vanilla reeling while keeping the catalog, lure switching and bite wait settings available. The minigame is enabled by default. When enabled, choose a value for `Mode` in the same section.
 
 - `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths, catch windows and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
 - `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.

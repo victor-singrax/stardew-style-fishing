@@ -7,6 +7,7 @@ namespace SilksongFishing;
 
 internal sealed class FishingSettings
 {
+    internal readonly bool EnableMinigame;
     internal readonly FishingMode Mode;
     internal readonly bool LinecasterCatalog;
     internal readonly bool ChangeLureAnywhere;
@@ -40,6 +41,8 @@ internal sealed class FishingSettings
             return new Color((rgb >> 16) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
         }
 
+        EnableMinigame = file.Bind("Fishing", "EnableMinigame", true,
+            "Replace vanilla reeling with the fishing minigame. Other fishing features remain available when disabled.").Value;
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
         LinecasterCatalog = file.Bind("Fishing", "LinecasterCatalog", true,

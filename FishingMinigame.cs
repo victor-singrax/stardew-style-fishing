@@ -67,7 +67,7 @@ public sealed class FishingMinigame : MonoBehaviour
                 instance.AdjustWait(__instance, state);
             return;
         }
-        if (instance.fishing == __instance)
+        if (!instance.settings.EnableMinigame || instance.fishing == __instance)
             return;
 
         // The lure also handles snagged quest items. Keep their original interaction.
