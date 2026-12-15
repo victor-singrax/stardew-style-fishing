@@ -1,4 +1,3 @@
-using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using HutongGames.PlayMaker;
@@ -9,9 +8,11 @@ namespace SilksongFishing;
 public sealed class FishingMinigame : MonoBehaviour
 {
     private const string MinigameState = "Silksong Fishing Minigame";
-    private ConfigEntry<FishingMode> mode;
+    private FishingSettings settings;
     private SpeciesProfile profile;
-    private float HalfBar => profile?.HalfBar ?? 0.15f;
+    private float halfBar;
+    private float gain;
+    private float loss;
     private GameObject selectedLure;
     private Reelbug selectedReelbug;
     private static FishingMinigame instance;
@@ -28,7 +29,6 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D windowTexture;
     private Texture2D reelbugTexture;
     private Texture2D glintTexture;
-    private const float ExitDuration = 0.3f;
     private float exitRemaining;
     private float alignmentLight;
     private float elapsed;
@@ -36,11 +36,11 @@ public sealed class FishingMinigame : MonoBehaviour
     private float fish;
     private float progress;
 
-    internal void Install(Harmony harmony, ManualLogSource logger, ConfigEntry<FishingMode> fishingMode)
+    internal void Install(Harmony harmony, ManualLogSource logger, FishingSettings options)
     {
-        mode = fishingMode;
+        settings = options;
         log = logger;
-        log.LogInfo($"Fishing mode: {mode.Value}");
+        log.LogInfo($"Fishing mode: {settings.Mode}");
         frameTexture = LoadArt("Frame");
         windowTexture = LoadArt("Window");
         reelbugTexture = LoadArt("Reelbug");
@@ -103,7 +103,7 @@ public sealed class FishingMinigame : MonoBehaviour
         selectedLure = null;
         selectedReelbug = null;
 
-        if (mode.Value == FishingMode.Classic)
+        if (settings.Mode == FishingMode.Classic)
             return null;
         if (!reelbug)
         {
@@ -120,13 +120,14 @@ public sealed class FishingMinigame : MonoBehaviour
     private void StartRound(Fsm fsm)
     {
         profile = ResolveProfile(fsm);
+        (halfBar, gain, loss) = settings.Rates(profile);
         fishing = fsm;
         exitRemaining = 0f;
         alignmentLight = 1f;
         elapsed = 0f;
-        bar = 0.5f;
+        bar = Mathf.Clamp(settings.BarStart, halfBar, 1f - halfBar);
         fish = 0.5f;
-        progress = 0.35f;
+        progress = settings.Start;
         log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
     }
 
@@ -154,18 +155,20 @@ public sealed class FishingMinigame : MonoBehaviour
         elapsed += dt;
         var actions = InputActions(manager.inputHandler);
         var held = actions.Cast.IsPressed || actions.QuickCast.IsPressed;
-        bar = Mathf.Clamp(bar + (held ? 0.65f : -0.52f) * dt, HalfBar, 1f - HalfBar);
-        fish = profile?.Position(elapsed) ??
-            0.5f + 0.23f * Mathf.Sin(elapsed * 1.65f) + 0.12f * Mathf.Sin(elapsed * 3.2f);
-        var aligned = Mathf.Abs(fish - bar) <= HalfBar;
-        alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, dt / 0.12f);
-        var rate = aligned ? (profile?.Gain ?? 0.27f) : -(profile?.Loss ?? 0.16f);
+        bar = Mathf.Clamp(bar + (held ? settings.Rise : -settings.Fall) * dt, halfBar, 1f - halfBar);
+        float time = elapsed * settings.MovementSpeed;
+        fish = profile?.Position(time) ?? Mathf.Clamp01(0.5f +
+            settings.Amplitude * Mathf.Sin(time * settings.Frequency) +
+            settings.Ripple * Mathf.Sin(time * settings.RippleFrequency));
+        var aligned = Mathf.Abs(fish - bar) <= halfBar;
+        alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, settings.LightTime > 0 ? dt / settings.LightTime : 1f);
+        var rate = aligned ? gain : -loss;
         progress = Mathf.Clamp01(progress + rate * dt);
         if (progress is > 0f and < 1f)
             return;
 
         // Let the game resolve the catch immediately while the HUD fades independently.
-        exitRemaining = ExitDuration;
+        exitRemaining = settings.FadeOut;
         var won = progress >= 1f;
         var fsm = fishing;
         fishing = null;
@@ -179,16 +182,16 @@ public sealed class FishingMinigame : MonoBehaviour
             !GameManager.SilentInstance || GameManager.SilentInstance.IsGamePaused())
             return;
 
-        var entrance = Mathf.SmoothStep(0f, 1f, elapsed / 0.2f);
-        var exit = fishing == null ? 1f - exitRemaining / ExitDuration : 0f;
+        var entrance = settings.FadeIn > 0 ? Mathf.SmoothStep(0f, 1f, elapsed / settings.FadeIn) : 1f;
+        var exit = fishing == null ? 1f - exitRemaining / settings.FadeOut : 0f;
         var won = progress >= 1f;
         var pulse = Mathf.Sin(exit * Mathf.PI);
-        var fade = entrance * (1f - Mathf.SmoothStep(0f, 1f, exit));
+        var fade = settings.Opacity * entrance * (1f - Mathf.SmoothStep(0f, 1f, exit));
         var scale = Mathf.Min(Screen.height / 1080f, Screen.width / 900f);
-        scale *= Mathf.Lerp(0.95f, 1f, entrance);
-        var drift = 10f * (1f - entrance) + (won ? -12f : 18f) * exit;
-        var origin = new Vector2(Screen.width * 0.5f - 70f * scale,
-            Screen.height * 0.5f + (drift - 260f) * scale);
+        scale *= settings.Scale * Mathf.Lerp(settings.EntryScale, 1f, entrance);
+        var drift = settings.EntryDrift * (1f - entrance) + (won ? settings.WinDrift : settings.EscapeDrift) * exit;
+        var origin = new Vector2(Mathf.Clamp(Screen.width * settings.Horizontal - 70f * scale, 0, Screen.width - 160f * scale),
+            Mathf.Clamp(Screen.height * settings.Vertical + (drift - 260f) * scale, 0, Screen.height - 520f * scale));
         var previous = GUI.color;
 
         void Draw(Texture texture, Rect bounds, Color tint, float radius = 0f)
@@ -204,31 +207,33 @@ public sealed class FishingMinigame : MonoBehaviour
 
         try
         {
-            Draw(frameTexture, new Rect(0, 0, 160, 520), Color.white);
+            Draw(frameTexture, new Rect(0, 0, 160, 520), settings.FrameTint);
             const float trackLength = 360f;
             const float bottom = 440f;
-            var barHeight = trackLength * 2f * HalfBar;
-            var barTop = bottom - (bar + HalfBar) * trackLength;
+            var barHeight = trackLength * 2f * halfBar;
+            var barTop = bottom - (bar + halfBar) * trackLength;
             var fishCenter = bottom - fish * trackLength;
             var fillHeight = progress * trackLength;
-            var dim = new Color(0.78f, 0.77f, 0.91f, 0.8f);
-            var windowTint = Color.Lerp(dim, Color.white, alignmentLight);
+            var dim = settings.DimTint;
+            dim.a = settings.DimOpacity;
+            var windowTint = settings.WindowTint * Color.Lerp(dim, Color.white, alignmentLight);
             Draw(windowTexture, new Rect(37, barTop, 66, barHeight), windowTint);
 
-            var fishTint = won ? Color.white : Color.Lerp(Color.white, dim, pulse);
-            var fishDrift = won ? -8f * exit : 24f * exit;
-            Draw(reelbugTexture, new Rect(41.5f, fishCenter - 19.5f + fishDrift, 57, 39), fishTint);
+            var fishTint = settings.MarkerTint * (won ? Color.white : Color.Lerp(Color.white, dim, pulse));
+            var fishDrift = (won ? -settings.WinLift : settings.EscapeDrop) * exit;
+            var iconSize = new Vector2(57, 39) * settings.IconScale;
+            var iconCenter = new Vector2(70, fishCenter + fishDrift);
+            Draw(reelbugTexture, new Rect(iconCenter - iconSize * 0.5f, iconSize), fishTint);
 
             if (fillHeight > 0f)
             {
-                var silk = new Color(1f, 0.95f, 0.82f);
                 var tip = bottom - fillHeight;
-                Draw(Texture2D.whiteTexture, new Rect(114, tip, 10, fillHeight), silk,
-                    Mathf.Min(2f, fillHeight * 0.5f));
+                Draw(Texture2D.whiteTexture, new Rect(114, tip, 10, fillHeight), settings.MeterTint,
+                    Mathf.Min(settings.Radius, fillHeight * 0.5f));
                 var glow = Mathf.Clamp01(fillHeight / 10f) * (0.62f + 0.26f * alignmentLight);
-                var size = won ? 1f + pulse : 1f;
+                var size = won ? 1f + settings.WinPulse * pulse : 1f;
                 Draw(glintTexture, new Rect(119 - 18 * size, tip - 16 * size, 36 * size, 32 * size),
-                    new Color(1f, 1f, 1f, glow));
+                    settings.GlowTint * new Color(1f, 1f, 1f, Mathf.Clamp01(glow * settings.Glow)));
             }
         }
         finally

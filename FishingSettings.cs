@@ -1,0 +1,96 @@
+using System;
+using BepInEx.Configuration;
+using UnityEngine;
+using System.Globalization;
+
+namespace SilksongFishing;
+
+internal sealed class FishingSettings
+{
+    internal readonly FishingMode Mode;
+    internal readonly float Start, Difficulty, Rise, Fall, MovementSpeed, BarStart;
+    internal readonly float Gain, Loss, Window, GainSpread, LossSpread, WindowSpread;
+    internal readonly float Amplitude, Frequency, Ripple, RippleFrequency;
+    internal readonly float Scale, Horizontal, Vertical, IconScale, Glow, Radius;
+    internal readonly float FadeIn, FadeOut, LightTime, DimOpacity, Opacity;
+    internal readonly float EntryScale, EntryDrift, WinDrift, EscapeDrift, WinLift, EscapeDrop, WinPulse;
+    internal readonly Color FrameTint, MarkerTint, WindowTint, DimTint, MeterTint, GlowTint;
+    internal readonly bool Diagnostics;
+
+    internal FishingSettings(ConfigFile file)
+    {
+        float Number(string section, string key, float initial, float min, float max, string description)
+        {
+            var range = new AcceptableValueRange<float>(min, max);
+            var entry = file.Bind(section, key, initial, new ConfigDescription(description, range));
+            if (float.IsNaN(entry.Value) || float.IsInfinity(entry.Value))
+                entry.Value = initial;
+            return entry.Value;
+        }
+
+        Color Tint(string key, string defaultHex)
+        {
+            var entry = file.Bind("Colors", key, defaultHex, "RGB tint in six hexadecimal digits, for example FFF2D1.");
+            string hex = entry.Value.Trim().TrimStart('#');
+            if (hex.Length != 6 || !uint.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint rgb))
+                rgb = uint.Parse(defaultHex, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            return new Color((rgb >> 16) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+        }
+
+        Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
+            "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
+        Start = Number("Fishing", "StartingProgress", 30, 1, 99, "Initial catch meter percentage.") / 100;
+        Difficulty = Number("Fishing", "DifficultyMultiplier", 1, 0.05f, 10,
+            "Gain is divided by this number and loss is multiplied by it. Use 0.75 for easier, 1 for standard, 1.25 for harder.");
+        Gain = Number("Fishing", "GainPerSecond", 27, 0.1f, 100, "Base percentage points gained per second.") / 100;
+        Loss = Number("Fishing", "LossPerSecond", 16, 0, 100, "Base percentage points lost per second. Zero disables loss.") / 100;
+        Window = Number("Fishing", "CatchWindow", 30, 5, 100, "Base window height as a percentage of the track.") / 200;
+        Rise = Number("Fishing", "RiseSpeed", 65, 1, 500, "Track percentage per second while holding the button.") / 100;
+        Fall = Number("Fishing", "FallSpeed", 52, 1, 500, "Track percentage per second while released.") / 100;
+        BarStart = Number("Fishing", "StartingHeight", 50, 0, 100, "Initial player window center, measured from the bottom.") / 100;
+        MovementSpeed = Number("Fishing", "FishSpeed", 1, 0.05f, 5, "Movement speed multiplier for both modes.");
+
+        GainSpread = Number("Species", "GainVariation", 9, 0, 100, "Gain adjustment at rating 0 or 100 in percentage points per second.") / 100;
+        LossSpread = Number("Species", "LossVariation", 2.3f, 0, 100, "Loss adjustment at rating 0 or 100 in percentage points per second.") / 100;
+        WindowSpread = Number("Species", "WindowVariation", 4.6f, 0, 100, "Window height adjustment at rating 0 or 100 in percentage points.") / 200;
+        Amplitude = Number("Classic", "MainAmplitude", 23, 0, 50, "Main wave amplitude in track percent.") / 100;
+        Frequency = Number("Classic", "MainFrequency", 1.65f, 0, 20, "Main wave speed in radians per second.");
+        Ripple = Number("Classic", "RippleAmplitude", 12, 0, 50, "Secondary wave amplitude in track percent.") / 100;
+        RippleFrequency = Number("Classic", "RippleFrequency", 3.2f, 0, 20, "Secondary wave speed in radians per second.");
+
+        Scale = Number("HUD", "Scale", 1, 0.4f, 1.9f, "Overall HUD scale.");
+        Horizontal = Number("HUD", "CenterX", 50, 0, 100, "Track center as a percentage of screen width.") / 100;
+        Vertical = Number("HUD", "CenterY", 50, 0, 100, "Track center as a percentage of screen height.") / 100;
+        IconScale = Number("HUD", "IconScale", 1, 0.4f, 1.25f, "Reelbug marker scale.");
+        Glow = Number("HUD", "Glow", 1, 0, 2, "Meter tip brightness. Zero hides the glint.");
+        Radius = Number("HUD", "CornerRadius", 2, 0, 5, "Meter corner radius in reference pixels.");
+        Opacity = Number("HUD", "Opacity", 1, 0.1f, 1, "Overall HUD opacity.");
+        DimOpacity = Number("HUD", "InactiveOpacity", 0.8f, 0.1f, 1, "Window opacity when the marker is outside.");
+        FadeIn = Number("HUD", "EntrySeconds", 0.2f, 0, 2, "Entry animation duration. Zero disables it.");
+        FadeOut = Number("HUD", "ExitSeconds", 0.3f, 0, 2, "Result animation duration. Zero disables it.");
+        LightTime = Number("HUD", "HighlightSeconds", 0.12f, 0, 2, "Alignment transition duration. Zero makes it instant.");
+        EntryScale = Number("HUD", "EntryScale", 0.95f, 0.5f, 1, "Initial scale relative to the full HUD.");
+        EntryDrift = Number("HUD", "EntryDrift", 10, -100, 100, "Initial vertical offset in reference pixels.");
+        WinDrift = Number("HUD", "WinDrift", -12, -100, 100, "HUD offset after a catch. Negative moves up.");
+        EscapeDrift = Number("HUD", "EscapeDrift", 18, -100, 100, "HUD offset after an escape. Negative moves up.");
+        WinLift = Number("HUD", "WinLift", 8, 0, 100, "Marker lift after a catch in reference pixels.");
+        EscapeDrop = Number("HUD", "EscapeDrop", 24, 0, 100, "Marker drop after an escape in reference pixels.");
+        WinPulse = Number("HUD", "WinPulse", 1, 0, 3, "Extra glint scale during a catch.");
+        FrameTint = Tint("Frame", "FFFFFF");
+        MarkerTint = Tint("Marker", "FFFFFF");
+        WindowTint = Tint("Window", "FFFFFF");
+        DimTint = Tint("Inactive", "C7C4E8");
+        MeterTint = Tint("Meter", "FFF2D1");
+        GlowTint = Tint("Glint", "FFFFFF");
+        Diagnostics = file.Bind("Logging", "TraceStates", true, "Log fishing state changes for troubleshooting.").Value;
+    }
+
+    internal (float HalfBar, float Gain, float Loss) Rates(SpeciesProfile profile)
+    {
+        float offset = ((profile?.Rating ?? 50) - 50) / 50f;
+        float half = Math.Clamp(Window - WindowSpread * offset, 0.025f, 0.5f);
+        float gain = Math.Max(0.001f, Gain - GainSpread * offset);
+        float loss = Loss == 0 ? 0 : Math.Max(0, Loss + LossSpread * offset);
+        return (half, gain / Difficulty, loss * Difficulty);
+    }
+}

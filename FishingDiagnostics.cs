@@ -7,7 +7,7 @@ using HutongGames.PlayMaker;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.5.0")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.6.0")]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
@@ -22,12 +22,24 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             AccessTools.TypeByName("ReelbugSource"), "GetReelbug",
             new[] { typeof(UnityEngine.GameObject) });
 
-        Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
+        FishingSettings settings;
+        var saveOnSet = Config.SaveOnConfigSet;
+        Config.SaveOnConfigSet = false;
+        try
+        {
+            settings = new FishingSettings(Config);
+            SpeciesProfile.Configure(Config, message => Logger.LogWarning(message));
+            Config.Save();
+        }
+        finally
+        {
+            Config.SaveOnConfigSet = saveOnSet;
+        }
+
+        if (settings.Diagnostics)
+            Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
         Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
-        Logger.LogInfo("Fishing diagnostics enabled.");
-        var mode = Config.Bind("Fishing", "Mode", FishingMode.Species,
-            "Species gives each reelbug its own movement and difficulty. Classic uses the original shared pattern.");
-        gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger, mode);
+        gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger, settings);
     }
 
     private void Patch(Harmony harmony, MethodInfo target, string callback, bool prefix)

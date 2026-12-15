@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using BepInEx.Configuration;
 using System.Collections.Generic;
 
 namespace SilksongFishing;
@@ -15,21 +17,53 @@ internal sealed class SpeciesProfile
     // Repeating a destination creates a deliberate pause. Every loop returns to the center.
     private readonly (int Height, int Duration)[] legs;
     private readonly int cycle;
-    internal readonly float HalfBar;
-    internal readonly float Gain;
-    internal readonly float Loss;
+    internal readonly int Rating;
 
     private SpeciesProfile(int difficulty, params (int Height, int Duration)[] path)
     {
+        Rating = difficulty;
         legs = path;
         foreach (var leg in legs)
             cycle += leg.Duration;
+    }
 
-        // A rating of 50 uses the classic catch window and meter rates.
-        float offset = (difficulty - 50) / 50f;
-        HalfBar = 0.15f - 0.023f * offset;
-        Gain = 0.27f - 0.09f * offset;
-        Loss = 0.16f + 0.023f * offset;
+    internal static void Configure(ConfigFile file, Action<string> warn)
+    {
+        foreach (var name in Profiles.Keys.ToArray())
+        {
+            var original = Profiles[name];
+            var rating = file.Bind("Ratings", name, original.Rating, new ConfigDescription(
+                "Higher ratings narrow the window, reduce gain and increase loss.",
+                new AcceptableValueRange<int>(0, 100)));
+            var sequence = string.Join(" ", original.legs.Select(leg => $"{leg.Height}:{leg.Duration}"));
+            var path = file.Bind("Paths", name, sequence,
+                "Space-separated height:duration pairs. Height is 0-100 percent from the bottom. Duration is 1-6000 hundredths of a second. End at height 50.");
+            if (!TryParsePath(path.Value, out var legs))
+            {
+                warn($"Invalid path for {name}. Using its built-in movement.");
+                legs = original.legs;
+            }
+            Profiles[name] = new SpeciesProfile(rating.Value, legs);
+        }
+    }
+
+    private static bool TryParsePath(string text, out (int Height, int Duration)[] legs)
+    {
+        var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        legs = new (int, int)[parts.Length];
+        if (parts.Length is 0 or > 256)
+            return false;
+
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var pair = parts[i].Split(':');
+            if (pair.Length != 2 || !int.TryParse(pair[0], out int height) ||
+                !int.TryParse(pair[1], out int duration) || height is < 0 or > 100 ||
+                duration is < 1 or > 6000)
+                return false;
+            legs[i] = (height, duration);
+        }
+        return legs[legs.Length - 1].Height == 50;
     }
 
     internal float Position(float seconds)
