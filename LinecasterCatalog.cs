@@ -21,6 +21,14 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     private InventoryItemToolManager tools;
     private InventoryPane pane;
     private GameObject prompt;
+    private TMProOld.TMP_Text useLabel;
+    private string originalUse, combinedUse;
+    private InventoryItemManager.SelectionDirection? held;
+    private float repeatAt;
+    private bool closing;
+    private float transitionDeadline;
+    private static readonly System.Reflection.MethodInfo Close =
+        AccessTools.Method(typeof(CollectionViewBoard), "CloseBoard");
     private CollectionViewBoard board;
     private GameObject root;
     private bool busy;
@@ -40,6 +48,9 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowShortcut)));
         harmony.Patch(AccessTools.PropertyGetter(typeof(InputHandler), "PauseAllowed"),
             prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowPause)));
+        foreach (var method in new[] { "OpenAnimation", "CloseAnimation" })
+            harmony.Patch(AccessTools.Method(typeof(InventoryPaneStandalone), method),
+                postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(UseMenuClock)));
         instance = this;
         log.LogInfo("Linecaster catalog enabled.");
     }
@@ -62,7 +73,25 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             tools = manager;
             pane = tools.GetComponent<InventoryPane>();
         }
+        if (useLabel && useLabel.text == combinedUse) useLabel.text = originalUse;
+        useLabel = null;
         bool show = IsLinecaster(item);
+        if (show)
+        {
+            var combo = Traverse.Create(manager).Field("comboButtonPromptDisplay").GetValue<InventoryItemComboButtonPromptDisplay>();
+            if (combo && combo.gameObject.activeSelf)
+            {
+                useLabel = Traverse.Create(combo).Field("promptText").GetValue<TMProOld.TMP_Text>();
+                if (useLabel)
+                {
+                    originalUse = useLabel.text;
+                    combinedUse = originalUse + "    ·    Catalog [Pause/F6]";
+                    useLabel.text = combinedUse;
+                    show = false;
+                }
+            }
+        }
+        // Unequipped tools have no use label, so use the free row above the lure selector.
         if (show && !prompt)
         {
             var row = Traverse.Create(manager).Field("customTogglePrompt").GetValue<NestedFadeGroupBase>();
@@ -101,8 +130,60 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         return false;
     }
 
-    private static bool AllowInput(InventoryPaneInput __instance) =>
-        AllowShortcut() || (instance.board && instance.board.gameObject == __instance.gameObject);
+    // Only one input path should consume a direction, including on the opening frame.
+    private static bool AllowInput() => AllowShortcut();
+
+    private static void UseMenuClock(InventoryPaneStandalone __instance, ref IEnumerator __result)
+    {
+        if (instance && instance.root && __instance.gameObject == instance.root)
+            __result = Unscaled(__result);
+    }
+
+    private static IEnumerator Unscaled(IEnumerator animation)
+    {
+        while (animation.MoveNext())
+        {
+            if (animation.Current is WaitForSeconds delay)
+                yield return new WaitForSecondsRealtime(Traverse.Create(delay).Field("m_Seconds").GetValue<float>());
+            else yield return animation.Current;
+        }
+    }
+
+    private void Navigate()
+    {
+        var actions = Actions(GameManager.SilentInstance.inputHandler);
+        if (Pressed() || actions.MenuCancel.WasPressed || Input.GetKeyDown(KeyCode.Escape))
+        {
+            closing = true;
+            transitionDeadline = Time.unscaledTime + 1.5f;
+            Close.Invoke(board, null);
+            return;
+        }
+        if (board.IsActionsBlocked)
+        {
+            if (Time.unscaledTime < transitionDeadline) return;
+            // The inventory may still be paused when the standalone pane finishes.
+            AccessTools.PropertySetter(typeof(InventoryItemManager), "IsActionsBlocked").Invoke(board, new object[] { false });
+            var cursor = root.GetComponentInChildren<InventoryCursor>(true);
+            if (cursor) cursor.Activate();
+            log.LogDebug("Restored catalog focus after the opening transition.");
+        }
+        if (actions.MenuSubmit.WasPressed) board.SubmitButtonSelected();
+        if (actions.MenuSubmit.WasReleased) board.SubmitButtonReleaseSelected();
+        InventoryItemManager.SelectionDirection? direction =
+            actions.Left.IsPressed ? InventoryItemManager.SelectionDirection.Left :
+            actions.Right.IsPressed ? InventoryItemManager.SelectionDirection.Right :
+            actions.Up.IsPressed ? InventoryItemManager.SelectionDirection.Up :
+            actions.Down.IsPressed ? InventoryItemManager.SelectionDirection.Down : null;
+        if (direction == null) { held = null; return; }
+        bool repeat = direction == held;
+        if (repeat && Time.unscaledTime < repeatAt) return;
+        held = direction;
+        repeatAt = Time.unscaledTime + (repeat ? 0.12f : 0.32f);
+        var previous = board.CurrentSelected;
+        board.MoveSelection(direction.Value);
+        if (previous != board.CurrentSelected) log.LogDebug($"Catalog moved {direction}.");
+    }
 
     private void Update()
     {
@@ -113,7 +194,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             return;
         }
         if (!Selected) { StopAllCoroutines(); Restore(); }
-        else if (board && Pressed()) AccessTools.Method(typeof(CollectionViewBoard), "CloseBoard").Invoke(board, null);
+        else if (board && !closing) Navigate();
+        else if (closing && Time.unscaledTime >= transitionDeadline) Restore();
     }
 
     private IEnumerator Open()
@@ -127,6 +209,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             if (handle.OperationException != null || !handle.Result)
                 throw new InvalidOperationException("Could not load the mansion board.", handle.OperationException);
             root = Instantiate(handle.Result);
+            foreach (var animator in root.GetComponentsInChildren<Animator>(true))
+                animator.updateMode = AnimatorUpdateMode.UnscaledTime;
             root.SetActive(true);
             // The standalone pane deactivates itself in Start before its first PaneStart.
             yield return null;
@@ -138,6 +222,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
                 if (!renderer.forceRenderingOff) { hidden.Add(renderer); renderer.forceRenderingOff = true; }
             foreach (var canvas in tools.GetComponentsInChildren<Canvas>(true))
                 if (canvas.enabled) { canvases.Add(canvas); canvas.enabled = false; }
+            transitionDeadline = Time.unscaledTime + 0.75f;
             board.OpenBoard();
             opened = true;
             log.LogInfo($"Opened the mansion catalog with {owner.Count} reelbugs.");
@@ -150,7 +235,11 @@ internal sealed class LinecasterCatalog : MonoBehaviour
 
     private void Restore()
     {
-        if (board) board.BoardClosed -= Restore;
+        if (board)
+        {
+            log.LogDebug("Returning from the catalog to the Linecaster.");
+            board.BoardClosed -= Restore;
+        }
         if (root) Destroy(root);
         root = null;
         board = null;
@@ -159,6 +248,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         hidden.Clear();
         canvases.Clear();
         closedFrame = Time.frameCount;
+        held = null;
+        closing = false;
         busy = false;
     }
 
