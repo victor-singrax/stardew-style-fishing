@@ -17,7 +17,7 @@ internal static class FishingMenuPortuguese
             Language.Has(nameKey, "Bay"))
             label = Language.Get(nameKey, "Bay");
         if (section == "Ratings")
-            return (label, "Notas mais altas estreitam a barra e tornam a captura mais difícil.");
+            return (label, "Notas mais altas reduzem o ganho e aumentam a perda de progresso.");
         if (section == "Paths")
             return (label, "Pares altura:duração separados por espaços. Altura de 0 a 100 e duração de 1 a 6000 centésimos. Termine na altura 50.");
         if (section == "Colors" || section == "Area Colors")
@@ -87,9 +87,8 @@ internal static class FishingMenuPortuguese
         ["FallSpeed"] = ("Velocidade de descida", "Com física clássica, porcentagem do trilho por segundo ao soltar o botão."),
         ["StartingHeight"] = ("Altura inicial", "Posição inicial do centro da barra, medida a partir da base."),
         ["FishSpeed"] = ("Velocidade do peixe", "Multiplicador da velocidade do peixe nos dois modos."),
-        ["GainVariation"] = ("Variação de ganho", "Ajuste no ganho por segundo na nota 0. Na nota 100, aplica 75% no sentido oposto."),
-        ["LossVariation"] = ("Variação de perda", "Ajuste na perda por segundo na nota 0. Na nota 100, aplica 75% no sentido oposto."),
-        ["WindowVariation"] = ("Variação de altura", "Ajuste da altura da barra na nota 0. Na nota 100, aplica 75% no sentido oposto."),
+        ["GainVariation"] = ("Variação de ganho", "Ajuste no ganho por segundo na nota 0. Na nota 100, aplica metade no sentido oposto."),
+        ["LossVariation"] = ("Variação de perda", "Ajuste na perda por segundo na nota 0. Na nota 100, aplica metade no sentido oposto."),
         ["MainAmplitude"] = ("Amplitude principal", "Amplitude da onda principal em porcentagem do trilho."),
         ["MainFrequency"] = ("Frequência principal", "Velocidade da onda principal em radianos por segundo."),
         ["RippleAmplitude"] = ("Amplitude secundária", "Amplitude da onda secundária em porcentagem do trilho."),

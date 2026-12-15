@@ -33,7 +33,7 @@ internal sealed class SpeciesProfile
         {
             var original = Defaults[name];
             var rating = file.Bind("Ratings", name, original.Rating, new ConfigDescription(
-                "Higher ratings narrow the window, reduce gain and increase loss.",
+                "Higher ratings reduce gain and increase loss.",
                 new AcceptableValueRange<int>(0, 100)));
             var sequence = string.Join(" ", original.legs.Select(leg => $"{leg.Height}:{leg.Duration}"));
             var path = file.Bind("Paths", name, sequence,

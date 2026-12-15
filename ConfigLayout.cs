@@ -25,6 +25,7 @@ internal static class ConfigLayout
             return;
 
         pending.Remove(new ConfigDefinition("Perfect Catch", "ShowIndicator"));
+        pending.Remove(new ConfigDefinition("Species", "WindowVariation"));
 
         // Let older installations pick up the new palette once, preserving custom tints.
         if (File.Exists(config.ConfigFilePath) &&

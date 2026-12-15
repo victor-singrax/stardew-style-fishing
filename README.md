@@ -13,7 +13,7 @@ The same settings are available in `BepInEx/config/StardewStyleFishing.cfg`. Edi
 
 Under **Fishing → Bar Physics**, choose `Inertia` (default) or `Classic`. With inertia, hold to accelerate upward and release to fall. Press just before reaching the bottom to soften the bounce. Practice uses the same physics. In the `[Fishing]` section, tune `RiseAcceleration`, `Gravity`, `MaxRiseSpeed`, `MaxFallSpeed` and `BounceStrength`. Set `BarPhysics = Classic` for instant direction changes with the original `RiseSpeed` and `FallSpeed`.
 
-- `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths, catch windows and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
+- `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
 - In **Fishing → Fish Movement**, `Dynamic` (default) samples each species’ path for destinations and timing, with variable pauses, bursts and excursions away from the edges. Choose `Fixed` for the original repeating path. For the previous meter balance, use 27 gain and 17 loss per second.
 - `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.
 
@@ -78,7 +78,7 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 
 - **Fishing** controls starting progress, meter rates, window height, starting position, rise and fall speeds, and fish speed.
 - **Classic** controls both waves that drive the shared movement.
-- **Species** controls how much ratings affect the window and rates. A rating of 50 uses base values. Ratings above 50 apply 75% of the usual adjustment per point to ease difficult catches. Set all three variations to zero for identical rates and windows with distinct paths.
+- **Species** controls how much ratings affect meter rates. A rating of 50 uses base values. Ratings above 50 apply half the usual adjustment per point to ease difficult catches. Set both variations to zero for identical rates. CatchWindow sets the height for every species.
 - **Ratings** and **Paths** use internal species names. Each path starts at 50% height. For example, `Sea Slug = 61:104 37:148 50:107` moves to 61% over 1.04 seconds, then 37% over 1.48 seconds, then back to center over 1.07 seconds. Repeat a height to pause. Invalid sequences fall back to the built-in path.
 - **Logging** controls detailed fishing state traces.
 - **HUD** and **Colors** control positioning, scale, opacity, transitions, meter corners, glow and artwork tints.
