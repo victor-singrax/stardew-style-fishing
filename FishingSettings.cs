@@ -142,9 +142,9 @@ internal sealed class FishingSettings
         BarStart = Number("Fishing", "StartingHeight", 50, 0, 100, "Initial player window center, measured from the bottom.") / 100;
         MovementSpeed = Number("Fishing", "FishSpeed", 1, 0.05f, 5, "Movement speed multiplier for both modes.");
 
-        GainSpread = Number("Species", "GainVariation", 7, 0, 100, "Gain adjustment at rating 0 or 100 in percentage points per second.") / 100;
-        LossSpread = Number("Species", "LossVariation", 3, 0, 100, "Loss adjustment at rating 0 or 100 in percentage points per second.") / 100;
-        WindowSpread = Number("Species", "WindowVariation", 4, 0, 100, "Window height adjustment at rating 0 or 100 in percentage points.") / 200;
+        GainSpread = Number("Species", "GainVariation", 7, 0, 100, "Gain adjustment at rating 0 in points per second. Rating 100 uses half in reverse.") / 100;
+        LossSpread = Number("Species", "LossVariation", 3, 0, 100, "Loss adjustment at rating 0 in points per second. Rating 100 uses half in reverse.") / 100;
+        WindowSpread = Number("Species", "WindowVariation", 4, 0, 100, "Window height adjustment at rating 0 in points. Rating 100 uses half in reverse.") / 200;
         Amplitude = Number("Classic", "MainAmplitude", 23, 0, 50, "Main wave amplitude in track percent.") / 100;
         Frequency = Number("Classic", "MainFrequency", 1.65f, 0, 20, "Main wave speed in radians per second.");
         Ripple = Number("Classic", "RippleAmplitude", 12, 0, 50, "Secondary wave amplitude in track percent.") / 100;
@@ -219,6 +219,7 @@ internal sealed class FishingSettings
     internal (float HalfBar, float Gain, float Loss) Rates(SpeciesProfile profile)
     {
         float offset = ((profile?.Rating ?? 50) - 50) / 50f;
+        if (offset > 0f) offset *= 0.5f;
         float half = Math.Clamp(Window - WindowSpread * offset, 0.025f, 0.5f);
         float gain = Math.Max(0.001f, Gain - GainSpread * offset);
         float loss = Loss == 0 ? 0 : Math.Max(0, Loss + LossSpread * offset);
