@@ -4,6 +4,8 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Art/*.png" LogicalName="Art.%(Filename).png" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(SilksongManaged)/UnityEngine.ImageConversionModule.dll" Private="false" />
     <Reference Include="BepInEx" HintPath="$(BepInExCore)/BepInEx.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(BepInExCore)/0Harmony.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(SilksongManaged)/UnityEngine.CoreModule.dll" Private="false" />

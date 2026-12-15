@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="520" viewBox="0 0 160 520">
+<defs>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+ <linearGradient id="ink" x2="1" y2="0">
+  <stop stop-color="#07080f" stop-opacity="0"/><stop offset=".22" stop-color="#07080f" stop-opacity=".94"/><stop offset=".72" stop-color="#06070e" stop-opacity=".96"/><stop offset="1" stop-color="#07080f" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="channel" x2="0" y2="1">
+  <stop stop-color="#161725"/><stop offset=".49" stop-color="#080913"/><stop offset="1" stop-color="#242333"/>
+ </linearGradient>
+ <path id="curl" d="M70 70C57 48 28 72 19 39C24 50 35 51 41 46C53 35 35 27 33 39C28 28 47 24 48 38C50 53 31 57 24 50C35 66 59 47 70 70Z"/>
+ <g id="filament">
+  <use href="#curl"/>
+  <path d="M70 55C69 37 57 34 58 16C54 30 61 39 65 44C51 35 52 19 39 16C55 14 49 37 70 55Z"/>
+  <path d="M70 63Q48 50 49 76Q39 57 17 63Q38 52 50 68Q51 48 70 63Z"/>
+  <path d="M37 72Q24 64 20 77Q29 71 37 72ZM29 79Q31 101 34 118Q33 79 29 79Z"/>
+  <path d="M32 60C10 63 10 80 25 89C16 82 9 67 32 60Z"/>
+  <circle cx="29" cy="41" r="2"/><circle cx="49" cy="47" r="1.7"/>
+ </g>
+ <g id="crest" fill="#eeeae0">
+  <use href="#filament"/><use href="#filament" transform="translate(140) scale(-1 1)"/>
+  <path d="M70 6Q73 24 78 31Q72 38 70 47Q68 38 62 31Q67 24 70 6Z"/>
+  <path fill="#10121e" d="M70 19L73 31L70 37L67 31Z"/>
+  <path d="M70 44C69 58 48 38 54 60Q53 51 65 58L70 70L75 58Q87 51 86 60C92 38 71 58 70 44Z"/>
+  <path d="M70 51L79 66L70 76L61 66Z" fill="#090a10" stroke="#efece5" stroke-width="1.5"/>
+  <path d="M70 57L74 66L70 70L66 66Z"/>
+  <path d="M119 55Q123 65 128 68L119 78L110 68Q115 65 119 55Z" stroke="#090a10" stroke-width="1.5"/>
+  <path d="M119 63L122 68L119 73L116 68Z" fill="#12131a"/>
+ </g>
+</defs>
+<path filter="url(#shadow)" fill="url(#ink)" d="M0 70Q15 16 70 12Q140 24 160 74V446Q140 496 70 508Q15 504 0 450Z"/>
+<path fill="url(#channel)" stroke="#dcd8ce" stroke-width="1.7" d="M40 81Q40 63 70 66Q100 63 100 81V439Q100 457 70 454Q40 457 40 439Z"/>
+<path d="M35 79Q31 260 35 441M105 79Q109 260 105 441" stroke="#b7b6b8" fill="none" opacity=".75"/>
+<path d="M70 80V440" stroke="#9897ac" stroke-dasharray="2 9" opacity=".48"/>
+<rect x="112" y="75" width="14" height="370" rx="7" fill="#090917" stroke="#ece8df" stroke-width="1.6"/>
+<use href="#crest"/><use href="#crest" transform="translate(0 520) scale(1 -1)"/>
+</svg>

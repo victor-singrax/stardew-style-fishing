@@ -19,6 +19,9 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private ManualLogSource log;
     private Fsm fishing;
+    private Texture2D frameTexture;
+    private Texture2D windowTexture;
+    private Texture2D reelbugTexture;
     private float elapsed;
     private float bar;
     private float fish;
@@ -27,6 +30,9 @@ public sealed class FishingMinigame : MonoBehaviour
     internal void Install(Harmony harmony, ManualLogSource logger)
     {
         log = logger;
+        frameTexture = LoadArt("Frame");
+        windowTexture = LoadArt("Window");
+        reelbugTexture = LoadArt("Reelbug");
         instance = this;
         var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
         harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnEnterState)));
@@ -117,29 +123,67 @@ public sealed class FishingMinigame : MonoBehaviour
             !GameManager.SilentInstance || GameManager.SilentInstance.IsGamePaused())
             return;
 
-        var uiWidth = Mathf.Min(180f, Screen.width * 0.24f);
-        var trackHeight = Mathf.Min(290f, Screen.height * 0.52f);
-        var x = Screen.width * 0.5f - uiWidth * 0.5f;
-        var y = Screen.height * 0.5f - trackHeight * 0.5f;
-        Fill(new Rect(x, y, uiWidth, trackHeight), new Color(0.05f, 0.08f, 0.10f, 0.94f));
-        var track = new Rect(x + uiWidth * 0.33f, y + 18f, uiWidth * 0.34f, trackHeight - 36f);
-        Fill(track, new Color(0.14f, 0.21f, 0.25f));
-        Fill(new Rect(track.x, track.y + (1f - bar - HalfBar) * track.height, track.width,
-            2f * HalfBar * track.height), new Color(0.29f, 0.68f, 0.65f));
-        Fill(new Rect(track.x - 4f, track.y + (1f - fish) * track.height - 3f,
-            track.width + 8f, 6f), new Color(1f, 0.92f, 0.71f));
+        // Use a single coordinate system so both endpoints line up at any resolution.
+        var scale = Mathf.Min(Screen.height / 1080f, Screen.width / 900f);
+        var origin = new Vector2(Screen.width * 0.5f - 70f * scale,
+            Screen.height * 0.5f - 260f * scale);
+        var previous = GUI.color;
+        var aligned = Mathf.Abs(fish - bar) <= HalfBar;
+        var fade = Mathf.SmoothStep(0f, 1f, elapsed / 0.14f);
 
-        var meter = new Rect(track.xMax + 11f, track.y, 10f, track.height);
-        Fill(meter, new Color(0.14f, 0.21f, 0.25f));
-        Fill(new Rect(meter.x, meter.yMax - meter.height * progress, meter.width,
-            meter.height * progress), new Color(0.96f, 0.71f, 0.40f));
+        void Draw(Texture texture, Rect bounds, Color tint)
+        {
+            tint.a *= fade;
+            GUI.color = tint;
+            GUI.DrawTexture(new Rect(origin + bounds.position * scale, bounds.size * scale), texture);
+        }
+
+        try
+        {
+            Draw(frameTexture, new Rect(0, 0, 160, 520), Color.white);
+            const float trackLength = 360f;
+            const float bottom = 440f;
+            var barHeight = trackLength * 2f * HalfBar;
+            var barTop = bottom - (bar + HalfBar) * trackLength;
+            var fishCenter = bottom - fish * trackLength;
+            var fillHeight = progress * trackLength;
+            var windowTint = aligned ? Color.white : new Color(0.78f, 0.77f, 0.91f, 0.8f);
+            Draw(windowTexture, new Rect(37, barTop, 66, barHeight), windowTint);
+            Draw(reelbugTexture, new Rect(39, fishCenter - 21, 62, 42), Color.white);
+            var silk = new Color(1f, 0.95f, 0.82f);
+            Draw(Texture2D.whiteTexture, new Rect(114, bottom - fillHeight, 10, fillHeight), silk);
+        }
+        finally
+        {
+            GUI.color = previous;
+        }
     }
 
-    private static void Fill(Rect rect, Color color)
+    private static Texture2D LoadArt(string name)
     {
-        var previous = GUI.color;
-        GUI.color = color;
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
-        GUI.color = previous;
+        var assembly = typeof(FishingMinigame).Assembly;
+        using var stream = assembly.GetManifestResourceStream($"Art.{name}.png");
+        using var buffer = new System.IO.MemoryStream();
+        stream.CopyTo(buffer);
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, true)
+        {
+            name = name,
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Trilinear,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        if (!ImageConversion.LoadImage(texture, buffer.ToArray(), true))
+        {
+            Destroy(texture);
+            throw new System.IO.InvalidDataException($"Could not load fishing artwork: {name}");
+        }
+        return texture;
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(frameTexture);
+        Destroy(windowTexture);
+        Destroy(reelbugTexture);
     }
 }
