@@ -32,7 +32,7 @@ Set `PreferUncaughtReelbugs = true` under `[Quality of Life and Optional Feature
 Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.
 
 - `AutoHook = false` — Start the minigame automatically on a real bite. You still need to reel in the fish. Requires EnableMinigame.
-- `ShowReelbugIcon = false` — Show the hooked species using its in-game collection icon. Falls back to the usual marker when unavailable.
+- `ShowReelbugIcon = false` — Show the hooked species using its in-game collection icon. Overrides LureIcons. Uses the usual marker only when the species icon is unavailable.
 
 `BiteWaitMultiplier = 1` keeps the original wait. Use `0.5` for half the initial wait, `2` for twice the wait, or `0` to skip that delay. The game still plays its nibble sequence and gives you the usual time to react. The multiplier applies once per rolled delay, even if the lure gets several false nibbles.
 

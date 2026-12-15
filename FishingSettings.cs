@@ -98,7 +98,7 @@ internal sealed class FishingSettings
         AutoHook = file.Bind(ConfigLayout.Optional, "AutoHook", false,
             "Start the minigame automatically on a real bite. You still need to reel in the fish. Requires EnableMinigame.").Value;
         ShowReelbugIcon = file.Bind(ConfigLayout.Optional, "ShowReelbugIcon", false,
-            "Show the hooked species using its in-game collection icon. Falls back to the usual marker when unavailable.").Value;
+            "Show the hooked species using its in-game collection icon. Overrides LureIcons. Uses the usual marker only when the species icon is unavailable.").Value;
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
         LinecasterCatalog = file.Bind(ConfigLayout.Optional, "LinecasterCatalog", true,

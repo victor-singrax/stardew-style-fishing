@@ -46,7 +46,9 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D lifebloodIcon;
     private Fsm pendingHook;
     private Sprite speciesIcon;
-    private Texture2D activeIcon;
+    private RenderTexture iconSurface;
+    private Material iconMaterial;
+    private Texture activeIcon;
     private Texture2D glintTexture;
     private PerfectCatch perfect;
     private float exitDuration;
@@ -195,10 +197,55 @@ public sealed class FishingMinigame : MonoBehaviour
     {
         var item = settings.ShowReelbugIcon && fish ? fish.GetCollectibleReelbug() : null;
         speciesIcon = item ? item.GetCollectionIcon() : null;
-        // Tight or rotated atlas entries cannot be drawn as a rectangular GUI crop.
-        if (speciesIcon && speciesIcon.packed && (speciesIcon.packingMode == SpritePackingMode.Tight ||
-            speciesIcon.packingRotation != SpritePackingRotation.None))
-            speciesIcon = null;
+        if (settings.ShowReelbugIcon && fish)
+            log.LogDebug($"Marker for {fish.name}: {(speciesIcon ? speciesIcon.name : "default")}");
+    }
+
+    // The inventory atlas packs sprites tightly. Use the original triangles and UVs
+    // so adjacent sprites never bleed into the marker, even on flipped entries.
+    private void RenderSpeciesIcon()
+    {
+        if (!iconMaterial)
+        {
+            var shader = Shader.Find("Sprites/Default") ?? Shader.Find("UI/Default");
+            if (!shader) return;
+            iconMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+        }
+        if (!iconSurface)
+            iconSurface = new RenderTexture(160, 160, 0, RenderTextureFormat.ARGB32)
+                { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+
+        var vertices = speciesIcon.vertices;
+        var uv = speciesIcon.uv;
+        var indices = speciesIcon.triangles;
+        var bounds = speciesIcon.bounds;
+        var center = (Vector2)bounds.center;
+        float scale = 0.98f / Mathf.Max(bounds.size.x, bounds.size.y);
+        var previous = RenderTexture.active;
+        GL.PushMatrix();
+        try
+        {
+            RenderTexture.active = iconSurface;
+            GL.Clear(true, true, Color.clear);
+            GL.LoadOrtho();
+            iconMaterial.mainTexture = speciesIcon.texture;
+            if (!iconMaterial.SetPass(0)) return;
+            GL.Begin(GL.TRIANGLES);
+            GL.Color(Color.white);
+            foreach (int i in indices)
+            {
+                var point = (vertices[i] - center) * scale;
+                GL.TexCoord2(uv[i].x, uv[i].y);
+                GL.Vertex3(0.5f + point.x, 0.5f + point.y, 0f);
+            }
+            GL.End();
+            activeIcon = iconSurface;
+        }
+        finally
+        {
+            GL.PopMatrix();
+            RenderTexture.active = previous;
+        }
     }
 
     private void StartRound(Fsm fsm)
@@ -218,6 +265,11 @@ public sealed class FishingMinigame : MonoBehaviour
             Reelbug.LureTypes.Lifeblood when settings.LureIcons => lifebloodIcon,
             _ => reelbugTexture
         };
+        if (speciesIcon && speciesIcon.texture)
+        {
+            try { RenderSpeciesIcon(); }
+            catch (System.Exception ex) { log.LogWarning($"Could not render {speciesIcon.name}: {ex.Message}"); }
+        }
         hudColors = settings.GetHudColors(water);
         profile = target;
         (halfBar, gain, loss) = settings.Rates(profile);
@@ -464,21 +516,9 @@ public sealed class FishingMinigame : MonoBehaviour
 
             var fishTint = settings.MarkerTint * (won ? Color.white : Color.Lerp(Color.white, dim, pulse));
             var fishDrift = (won ? -settings.WinLift : settings.EscapeDrop) * exit;
-            var iconSize = new Vector2(57, 39) * settings.IconScale;
+            var iconSize = (activeIcon == iconSurface ? new Vector2(54, 54) : new Vector2(57, 39)) * settings.IconScale;
             var iconCenter = new Vector2(70, fishCenter + fishDrift);
-            if (speciesIcon && speciesIcon.texture)
-            {
-                var texture = speciesIcon.texture;
-                var rect = speciesIcon.textureRect;
-                var size = rect.size * (54f * settings.IconScale / Mathf.Max(1f, rect.width, rect.height));
-                var uv = new Rect(rect.x / texture.width, rect.y / texture.height,
-                    rect.width / texture.width, rect.height / texture.height);
-                fishTint.a *= fade;
-                GUI.color = fishTint;
-                GUI.DrawTextureWithTexCoords(new Rect(origin + (iconCenter - size * 0.5f) * scale, size * scale), texture, uv);
-            }
-            else
-                Draw(activeIcon, new Rect(iconCenter - iconSize * 0.5f, iconSize), fishTint);
+            Draw(activeIcon, new Rect(iconCenter - iconSize * 0.5f, iconSize), fishTint);
 
             if (fillHeight > 0f)
             {
@@ -647,6 +687,8 @@ public sealed class FishingMinigame : MonoBehaviour
         Destroy(frameTexture);
         Destroy(windowTexture);
         Destroy(areaWindow);
+        if (iconSurface) Destroy(iconSurface);
+        if (iconMaterial) Destroy(iconMaterial);
         Destroy(reelbugTexture);
         if (lavaIcon) Destroy(lavaIcon);
         if (lifebloodIcon) Destroy(lifebloodIcon);
