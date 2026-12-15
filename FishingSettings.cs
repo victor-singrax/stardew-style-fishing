@@ -171,7 +171,7 @@ internal sealed class FishingSettings
         areaColors[MapZone.SWAMP] = Tint("Swamp", "D4E479", "Area Colors");
         areaColors[MapZone.AQUEDUCT] = Tint("Aqueduct", "8EE4DA", "Area Colors");
         areaColors[MapZone.KELP_FOREST] = Tint("Kelp Forest", "5BE6BF", "Area Colors");
-        PracticeMode = file.Bind("Debug", "PracticeMode", true,
+        PracticeMode = file.Bind("Debug", "PracticeMode", false,
             "Press F8 while paused in a save to test a species and rating without fishing or earning catches.").Value;
         Diagnostics = file.Bind("Logging", "TraceStates", true, "Log fishing state changes for troubleshooting.").Value;
     }

@@ -72,9 +72,9 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 
 ## Fishing practice
 
-Pause during gameplay and press **F8** to open practice. Page Up and Page Down cycle through the 60 configured species in rating order. Type a rating from 0 to 100 or adjust it with + and - (hold Shift for steps of ten). Home restores that species’ configured rating. The selected path stays fixed when adjusting the rating.
+Practice is off by default. Set `PracticeMode = true` under `[Debug]` and restart the game. Pause during gameplay and press **F8** to open practice. Page Up and Page Down cycle through the 60 configured species in rating order. Type a rating from 0 to 100 or adjust it with + and - (hold Shift for steps of ten). Home restores that species’ configured rating. The selected path stays fixed when adjusting the rating.
 
-Press **R** to start or retry. Hold Space, F or RB to raise the bar. Each result shows elapsed time and the percentage of time on target. F8 closes practice. Resuming gameplay also ends practice. Practice uses your current difficulty settings and grants no catches. Disable the shortcut with `PracticeMode = false` under `[Debug]`.
+Press **R** to start or retry. Hold Space, F or RB to raise the bar. Each result shows elapsed time and the percentage of time on target. F8 closes practice. Resuming gameplay also ends practice. Practice uses your current difficulty settings and grants no catches.
 
 ## Build
 
