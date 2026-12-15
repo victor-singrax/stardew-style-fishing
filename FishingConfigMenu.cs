@@ -15,7 +15,7 @@ internal static class FishingConfigMenu
 {
     internal const string PluginId = "org.silksong-modding.modmenu";
     private const string Title = "Stardew-Style Fishing";
-    private const int PageSize = 10;
+    private const int PageSize = 6;
 
     internal static void Register(ConfigFile config)
     {
@@ -43,27 +43,27 @@ internal static class FishingConfigMenu
     {
         var root = new SimpleMenuScreen(Title);
         root.Add(new TextLabel("Settings apply when you enter a save."));
-        foreach (var group in config.Keys.GroupBy(key => key.Section))
-        {
-            var entries = group.Select(key => config[key]).ToArray();
-            root.Add(Link(group.Key, () => Section(group.Key, entries)));
-        }
+        AddSections(root, config, ConfigLayout.Optional, "Fishing", "Species", "Classic");
+        root.Add(Link("Visuals", () => Category(config, "Visuals", "Perfect Catch", "HUD", "Colors", "Area Colors")));
+        root.Add(Link("Advanced", () => Category(config, "Advanced", "Ratings", "Paths", "Debug", "Logging")));
         return root;
     }
 
-    private static SimpleMenuScreen Section(string section, ConfigEntryBase[] entries)
+    private static SimpleMenuScreen Category(ConfigFile config, string title, params string[] sections)
     {
-        if (entries.Length <= PageSize)
-            return Page(section, entries);
-
-        var screen = new SimpleMenuScreen(section);
-        for (int i = 0; i < entries.Length; i += PageSize)
-        {
-            var page = entries.Skip(i).Take(PageSize).ToArray();
-            string title = $"{section} ({i / PageSize + 1})";
-            screen.Add(Link(title, () => Page(title, page)));
-        }
+        var screen = new SimpleMenuScreen(title);
+        AddSections(screen, config, sections);
         return screen;
+    }
+
+    private static void AddSections(SimpleMenuScreen screen, ConfigFile config, params string[] sections)
+    {
+        foreach (string section in sections)
+        {
+            var entries = config.Keys.Where(key => key.Section == section).Select(key => config[key]).ToArray();
+            string title = section == ConfigLayout.Optional ? "Quality of Life" : section;
+            screen.Add(Link(title, () => Page(title, entries, 0)));
+        }
     }
 
     private static TextButton Link(string title, Func<SimpleMenuScreen> create)
@@ -74,10 +74,11 @@ internal static class FishingConfigMenu
         return button;
     }
 
-    private static SimpleMenuScreen Page(string title, IEnumerable<ConfigEntryBase> entries)
+    private static SimpleMenuScreen Page(string title, ConfigEntryBase[] entries, int offset)
     {
-        var screen = new SimpleMenuScreen(title);
-        foreach (var entry in entries)
+        int pages = (entries.Length + PageSize - 1) / PageSize;
+        var screen = new SimpleMenuScreen(pages > 1 ? $"{title} ({offset / PageSize + 1}/{pages})" : title);
+        foreach (var entry in entries.Skip(offset).Take(PageSize))
         {
             var type = entry.SettingType;
             var label = entry.Definition.Key;
@@ -89,7 +90,9 @@ internal static class FishingConfigMenu
                 var choice = new ListChoiceModel<object>(values);
                 choice.SetValue(entry.BoxedValue);
                 choice.OnValueChanged += value => { if (AtTitle()) entry.BoxedValue = value; };
-                screen.Add(new ChoiceElement<object>(label, choice, description));
+                var element = new ChoiceElement<object>(label, choice, description);
+                FitDescription(element.DescriptionText);
+                screen.Add(element);
                 continue;
             }
 
@@ -118,8 +121,24 @@ internal static class FishingConfigMenu
                 (string value, out string text) => { text = value; return true; },
                 entry.GetSerializedValue());
             model.OnValueChanged += value => { if (AtTitle()) entry.SetSerializedValue(value); };
-            screen.Add(new TextInput<string>(label, model, description));
+            var input = new TextInput<string>(label, model, description);
+            input.InputField.SetTextWithoutNotify(entry.GetSerializedValue());
+            FitDescription(input.DescriptionText);
+            screen.Add(input);
         }
+        if (offset + PageSize < entries.Length)
+            screen.Add(Link("Next Page", () => Page(title, entries, offset + PageSize)));
         return screen;
+    }
+    private static void FitDescription(UnityEngine.UI.Text text)
+    {
+        var rect = text.rectTransform;
+        rect.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Horizontal, 790f);
+        rect.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Vertical, 34f);
+        text.horizontalOverflow = UnityEngine.HorizontalWrapMode.Wrap;
+        text.verticalOverflow = UnityEngine.VerticalWrapMode.Truncate;
+        text.resizeTextForBestFit = true;
+        text.resizeTextMinSize = 12;
+        text.resizeTextMaxSize = 20;
     }
 }

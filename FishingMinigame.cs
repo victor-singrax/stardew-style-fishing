@@ -45,6 +45,9 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D lavaIcon;
     private Texture2D lifebloodIcon;
     private Fsm pendingHook;
+    private Fsm pendingJunkWin;
+    private float junkWinAt;
+    private const string JunkReelState = "Stardew-Style Fishing Junk Reel";
     private Sprite speciesIcon;
     private RenderTexture iconSurface;
     private Material iconMaterial;
@@ -83,7 +86,7 @@ public sealed class FishingMinigame : MonoBehaviour
         settings = options;
         perfect?.Destroy();
         perfect = new PerfectCatch(gameObject, settings, log);
-        fishing = pendingHook = null;
+        fishing = pendingHook = pendingJunkWin = null;
         selectedLure = null;
         selectedReelbug = null;
         selectedWater = null;
@@ -150,9 +153,14 @@ public sealed class FishingMinigame : MonoBehaviour
 
         if (instance.settings.SkipJunkMinigame && FishingDiagnostics.IsJunk(instance.GetCurrentReelbug(__instance)))
         {
-            var win = __instance.GetState("Attack Win");
-            SetActiveState(__instance, win);
-            __0 = win;
+            // The hero needs time to process Hook and enter the attack animation
+            // before it can receive the game's ATTACK WIN event.
+            var waiting = new FsmState(__instance) { Name = JunkReelState };
+            waiting.Actions = System.Array.Empty<FsmStateAction>();
+            SetActiveState(__instance, waiting);
+            __0 = waiting;
+            instance.pendingJunkWin = __instance;
+            instance.junkWinAt = Time.time + 0.25f;
             return;
         }
 
@@ -410,6 +418,14 @@ public sealed class FishingMinigame : MonoBehaviour
                 lure.ActiveStateName == "Hooked" &&
                 !IsSnagged(lure))
                 lure.Event("ATTACK");
+        }
+        if (pendingJunkWin != null && Time.time >= junkWinAt &&
+            manager && !manager.IsGamePaused())
+        {
+            var lure = pendingJunkWin;
+            pendingJunkWin = null;
+            if (lure.Owner && lure.Owner.isActiveAndEnabled && lure.ActiveStateName == JunkReelState)
+                lure.SetState("Attack Win");
         }
         if (settings.PracticeMode && manager && manager.IsGamePaused() && fishing == null)
         {
