@@ -12,7 +12,7 @@ using TeamCherry.Localization;
 
 namespace StardewStyleFishing;
 
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.8")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.9")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
@@ -78,7 +78,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         }
         if (settings.EnableMinigame)
             Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
-        if (settings.EnableMinigame || settings.BiteWaitMultiplier != 1f)
+        if (settings.EnableMinigame || settings.PracticeMode || settings.BiteWaitMultiplier != 1f)
             gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger, settings);
         if (settings.LinecasterCatalog && BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(Silksong.AssetHelper.AssetHelperPlugin.Id))
         {

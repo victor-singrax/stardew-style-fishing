@@ -70,6 +70,12 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 - **Logging** controls detailed fishing state traces.
 - **HUD** and **Colors** control positioning, scale, opacity, transitions, meter corners, glow and artwork tints.
 
+## Fishing practice
+
+Pause during gameplay and press **F8** to open practice. Page Up and Page Down cycle through the 60 configured species in rating order. Type a rating from 0 to 100 or adjust it with + and - (hold Shift for steps of ten). Home restores that species’ configured rating. The selected path stays fixed when adjusting the rating.
+
+Press **R** to start or retry. Hold Space, F or RB to raise the bar. Each result shows elapsed time and the percentage of time on target. F8 closes practice. Resuming gameplay also ends practice. Practice uses your current difficulty settings and grants no catches. Disable the shortcut with `PracticeMode = false` under `[Debug]`.
+
 ## Build
 
 Use the .NET 10 SDK. Install AssetHelper 1.3.2 with its DLL at `BepInEx/plugins/AssetHelper/AssetHelper.dll` before building. Set the paths to your BepInEx core folder and to the game's managed assemblies.

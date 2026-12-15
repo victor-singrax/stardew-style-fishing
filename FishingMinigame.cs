@@ -29,6 +29,14 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private ManualLogSource log;
     private Fsm fishing;
+    private string[] practiceNames;
+    private int practiceIndex;
+    private int practiceRating;
+    private float nextDigitDeadline;
+    private bool practiceOpen;
+    private bool practicing;
+    private string practiceResult = "";
+    private float alignedSeconds;
     private Fsm pendingWait;
     private Texture2D frameTexture;
     private Texture2D windowTexture;
@@ -171,6 +179,14 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void StartRound(Fsm fsm)
     {
+        var water = selectedLure == fsm.Owner.gameObject ? selectedWater : null;
+        selectedWater = null;
+        fishing = fsm;
+        InitializeRound(ResolveProfile(fsm), water);
+    }
+
+    private void InitializeRound(SpeciesProfile target, ReelbugGroup water)
+    {
         activeLure = (Reelbug.LureTypes)PlayerData.instance.LinecasterToolState;
         activeIcon = activeLure switch
         {
@@ -178,22 +194,98 @@ public sealed class FishingMinigame : MonoBehaviour
             Reelbug.LureTypes.Lifeblood when settings.LureIcons => lifebloodIcon,
             _ => reelbugTexture
         };
-        hudColors = settings.GetHudColors(selectedLure == fsm.Owner.gameObject ? selectedWater : null);
-        selectedWater = null;
-        profile = ResolveProfile(fsm);
+        hudColors = settings.GetHudColors(water);
+        profile = target;
         (halfBar, gain, loss) = settings.Rates(profile);
-        fishing = fsm;
         exitRemaining = 0f;
         alignmentLight = 1f;
         elapsed = 0f;
         bar = Mathf.Clamp(settings.BarStart, halfBar, 1f - halfBar);
         fish = 0.5f;
         progress = settings.Start;
-        log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
+        if (!practicing) log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
+    }
+
+    private void UpdatePractice()
+    {
+        if (Input.GetKeyDown(KeyCode.F8))
+        {
+            practiceOpen = !practiceOpen;
+            nextDigitDeadline = 0f;
+            practicing = false;
+            practiceResult = "";
+            exitRemaining = 0f;
+            if (practiceNames == null)
+            {
+                practiceNames = SpeciesProfile.NamesByRating();
+                practiceIndex = System.Array.FindIndex(practiceNames, name => SpeciesProfile.Find(name).Rating >= 50);
+                practiceIndex = Mathf.Max(0, practiceIndex);
+                practiceRating = SpeciesProfile.Find(practiceNames[practiceIndex]).Rating;
+            }
+        }
+        if (!practiceOpen) return;
+
+        int step = Input.GetKeyDown(KeyCode.PageUp) ? 1 : Input.GetKeyDown(KeyCode.PageDown) ? -1 : 0;
+        int delta = Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus) ? 1 :
+            Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus) ? -1 : 0;
+        int digit = -1;
+        for (int i = 0; i <= 9; i++)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha0 + i) || Input.GetKeyDown(KeyCode.Keypad0 + i))
+                digit = i;
+        }
+        if (step != 0 || delta != 0 || digit >= 0 || Input.GetKeyDown(KeyCode.Home))
+        {
+            practiceIndex = (practiceIndex + step + practiceNames.Length) % practiceNames.Length;
+            int amount = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 10 : 1;
+            if (digit >= 0)
+            {
+                int prefix = Time.unscaledTime < nextDigitDeadline ? practiceRating : 0;
+                practiceRating = Mathf.Min(100, prefix * 10 + digit);
+                nextDigitDeadline = Time.unscaledTime + 1f;
+            }
+            else
+            {
+                nextDigitDeadline = 0f;
+                practiceRating = delta == 0 ? SpeciesProfile.Find(practiceNames[practiceIndex]).Rating :
+                    Mathf.Clamp(practiceRating + delta * amount, 0, 100);
+            }
+            practicing = false;
+            exitRemaining = 0f;
+            practiceResult = "";
+        }
+
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            practicing = true;
+            alignedSeconds = 0f;
+            practiceResult = "";
+            InitializeRound(SpeciesProfile.Find(practiceNames[practiceIndex]).WithRating(practiceRating), null);
+        }
+        if (practicing)
+        {
+            bool held = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.F) ||
+                InControl.InputManager.ActiveDevice.RightBumper.IsPressed;
+            AdvanceRound(Time.unscaledDeltaTime, held);
+        }
+        else exitRemaining = Mathf.Max(0f, exitRemaining - Time.unscaledDeltaTime);
     }
 
     private void Update()
     {
+        var manager = GameManager.SilentInstance;
+        if (settings.PracticeMode && manager && manager.IsGamePaused() && fishing == null)
+        {
+            if (practiceOpen || (Input.GetKeyDown(KeyCode.F8) && manager.IsGameplayScene()))
+                UpdatePractice();
+            return;
+        }
+        if (practiceOpen)
+        {
+            practiceOpen = false;
+            practicing = false;
+            exitRemaining = 0f;
+        }
         if (fishing == null)
         {
             if (exitRemaining > 0f)
@@ -208,17 +300,20 @@ public sealed class FishingMinigame : MonoBehaviour
             return;
         }
 
-        var manager = GameManager.SilentInstance;
         if (!manager || !manager.inputHandler || manager.IsGamePaused())
             return;
 
-        var dt = Time.deltaTime;
-        elapsed += dt;
         var actions = InputActions(manager.inputHandler);
         var held = actions.Cast.IsPressed
             || actions.QuickCast.IsPressed
             || InControl.InputManager.ActiveDevice.Action1.IsPressed
             || Input.GetKey(KeyCode.Space);
+        AdvanceRound(Time.deltaTime, held);
+    }
+
+    private void AdvanceRound(float dt, bool held)
+    {
+        elapsed += dt;
         bar = Mathf.Clamp(bar + (held ? settings.Rise : -settings.Fall) * dt, halfBar, 1f - halfBar);
         float time = elapsed * settings.MovementSpeed;
         fish = profile?.Position(time) ?? Mathf.Clamp01(0.5f +
@@ -226,6 +321,7 @@ public sealed class FishingMinigame : MonoBehaviour
             settings.Ripple * Mathf.Sin(time * settings.RippleFrequency));
         var aligned = Mathf.Abs(fish - bar) <= halfBar;
         alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, settings.LightTime > 0 ? dt / settings.LightTime : 1f);
+        if (practicing && aligned) alignedSeconds += dt;
         var rate = aligned ? gain : -loss;
         progress = Mathf.Clamp01(progress + rate * dt);
         if (progress is > 0f and < 1f)
@@ -234,6 +330,13 @@ public sealed class FishingMinigame : MonoBehaviour
         // Let the game resolve the catch immediately while the HUD fades independently.
         exitRemaining = settings.FadeOut;
         var won = progress >= 1f;
+        if (practicing)
+        {
+            practicing = false;
+            practiceResult = $"{(won ? "Caught" : "Escaped")}   {elapsed:F1}s   {alignedSeconds / elapsed:P0} on target";
+            log.LogInfo($"Practice {practiceNames[practiceIndex]} ({practiceRating}): {practiceResult}");
+            return;
+        }
         var fsm = fishing;
         fishing = null;
         log.LogInfo(won ? $"Catch meter filled after {elapsed:F1}s." : $"Catch meter emptied after {elapsed:F1}s.");
@@ -242,12 +345,34 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || (fishing == null && exitRemaining <= 0f) ||
-            !GameManager.SilentInstance || GameManager.SilentInstance.IsGamePaused())
+        if (Event.current.type != EventType.Repaint || !GameManager.SilentInstance)
+            return;
+        if (practiceOpen && GameManager.SilentInstance.IsGamePaused())
+        {
+            var oldColor = GUI.color;
+            GUI.color = new Color(0.015f, 0.025f, 0.05f, 0.95f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.width / 90f))
+            };
+            string name = practiceNames[practiceIndex];
+            string status = practicing ? $"{elapsed:F1}s    {progress:P0} progress" : practiceResult;
+            GUI.Label(new Rect(Screen.width * 0.04f, 0, Screen.width * 0.36f, Screen.height),
+                $"FISHING PRACTICE   /   {practiceIndex + 1} of {practiceNames.Length}\n\n" +
+                $"{name}   ·   Rating {practiceRating}\n{status}\n\n" +
+                "PgUp / PgDn    Change species\nType rating    0 to 100\n+ / -    Rating   (Shift for 10)\nHome    Restore species rating\n\n" +
+                "R    Start / retry\nSpace / F / RB    Raise bar\nF8    Close", style);
+            GUI.color = oldColor;
+            if (!practicing && exitRemaining <= 0f) return;
+        }
+        else if (GameManager.SilentInstance.IsGamePaused() || (fishing == null && exitRemaining <= 0f))
             return;
 
         var entrance = settings.FadeIn > 0 ? Mathf.SmoothStep(0f, 1f, elapsed / settings.FadeIn) : 1f;
-        var exit = fishing == null ? 1f - exitRemaining / settings.FadeOut : 0f;
+        var exit = fishing == null && !practicing ? 1f - exitRemaining / settings.FadeOut : 0f;
         var won = progress >= 1f;
         var pulse = Mathf.Sin(exit * Mathf.PI);
         var fade = settings.Opacity * entrance * (1f - Mathf.SmoothStep(0f, 1f, exit));

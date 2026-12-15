@@ -85,6 +85,11 @@ internal sealed class SpeciesProfile
         return 0.5f;
     }
 
+    internal static string[] NamesByRating() =>
+        Profiles.OrderBy(pair => pair.Value.Rating).ThenBy(pair => pair.Key).Select(pair => pair.Key).ToArray();
+
+    internal SpeciesProfile WithRating(int rating) => new SpeciesProfile(rating, legs);
+
     internal static SpeciesProfile Find(string name)
     {
         if (name == null || !Profiles.TryGetValue(name, out var profile))
