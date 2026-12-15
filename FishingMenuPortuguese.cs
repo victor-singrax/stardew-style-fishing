@@ -60,7 +60,7 @@ internal static class FishingMenuPortuguese
         ["PreferUncaughtReelbugs"] = ("Priorizar peixes novos", "Dá preferência a espécies que você ainda não pescou no conjunto atual."),
         ["AllReelbugsInAnyWater"] = ("Todos os peixes em qualquer água", "Sorteia qualquer espécie colecionável nos pontos de pesca, sem restrição de área ou isca."),
         ["EnableMinigame"] = ("Ativar minigame", "Troca o recolhimento padrão pelo minigame de pesca."),
-        ["SkipJunkMinigame"] = ("Pular minigame para lixo", "Recolhe o lixo automaticamente. Requer o minigame ativado."),
+        ["SkipJunkMinigame"] = ("Pular minigame para lixo", "Use o botão de puxar pra recolher o lixo sem minigame. Requer o minigame ativado."),
         ["RemoveJunk"] = ("Remover lixo", "Exclui o lixo do sorteio de pesca."),
         ["FishDirectToInventory"] = ("Peixe direto pro inventário", "Envia o peixe capturado ao inventário e pula o recolhimento."),
         ["AutoHook"] = ("Fisgada automática", "Abre o minigame ao fisgar um peixe. Você ainda precisa capturá-lo."),

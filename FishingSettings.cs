@@ -99,7 +99,7 @@ internal sealed class FishingSettings
         EnableMinigame = file.Bind(ConfigLayout.Optional, "EnableMinigame", true,
             "Replace vanilla reeling with the fishing minigame. Other fishing features remain available when disabled.").Value;
         SkipJunkMinigame = file.Bind(ConfigLayout.Optional, "SkipJunkMinigame", true,
-            "Automatically reel in junk without a minigame. Requires EnableMinigame.").Value;
+            "Reel in junk with the normal pull input and skip the minigame. Requires EnableMinigame.").Value;
         RemoveJunk = file.Bind(ConfigLayout.Optional, "RemoveJunk", false,
             "Exclude junk from fishing rolls.").Value;
         FishDirectToInventory = file.Bind(ConfigLayout.Optional, "FishDirectToInventory", false,
