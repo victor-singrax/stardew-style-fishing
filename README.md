@@ -2,9 +2,19 @@
 
 A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug to bite, then press the reel button once to start the minigame. Once the minigame starts, hold RB or A on an Xbox controller, or F or Space on a default keyboard, to raise the bar. Release all of those buttons to lower it. Holding more than one raises the bar at the same speed. Keep the reelbug marker inside the bar until the catch meter fills. There is no time limit. The reelbug escapes when the meter empties.
 
-## Fishing modes
+## Installation
+
+1. Close Hollow Knight: Silksong and install [BepInEx 5 for Silksong](https://github.com/silksong-modding/BepInExPack-Silksong). The game must include the Sea of Sorrow fishing content.
+2. Download the **StardewStyleFishing** ZIP from [Releases](https://github.com/victor-singrax/stardew-style-fishing/releases/latest) and extract it into the game folder, next to the executable. The DLL should be at `BepInEx/plugins/StardewStyleFishing/StardewStyleFishing.dll`.
+3. Launch the game through BepInEx. The mod creates `BepInEx/config/StardewStyleFishing.cfg` automatically.
+
+For an update, replace the existing DLL with the standalone download and keep your config. Install only one copy. The GitHub source archives are for developers.
+
+**Optional integrations:** ModMenu adds title-screen settings. AssetHelper adds the Linecaster catalog shortcut. Install their dependencies separately. Neither is bundled in the ZIP. The fishing minigame works without these integrations.
 
 Upgrading from Silksong Fishing? Remove the old `SilksongFishing.dll` before launching. On first launch, existing settings are copied to `StardewStyleFishing.cfg` if that file does not already exist.
+
+## Settings
 
 With [ModMenu 1.0](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) installed, open **Options → Mods → Stardew-Style Fishing** from the title screen. Settings apply when you enter a save and are shared across slots. To change them again, return to the title screen, edit the options, and reload your save.
 Use **Visuals → Color Preview** to compare the common, Lava and Lifeblood HUD colors side by side. Cycle through the classic palette and the area palettes without changing your active theme.
