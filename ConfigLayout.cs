@@ -3,15 +3,40 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
+using HarmonyLib;
 
 namespace SilksongFishing;
 
 internal static class ConfigLayout
 {
+    internal const string Optional = "Quality of Life and Optional Features";
+
     private static readonly string[] Sections =
     {
-        "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[HUD]", "[Colors]"
+        $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[HUD]", "[Colors]"
     };
+
+    internal static void MigrateOptionalSettings(ConfigFile config)
+    {
+        // BepInEx keeps settings from disk that have yet to be bound here.
+        var pending = Traverse.Create(config).Property("OrphanedEntries")
+            .GetValue<Dictionary<ConfigDefinition, string>>();
+        if (pending == null)
+            return;
+
+        foreach (string key in new[] { "AllReelbugsInAnyWater", "EnableMinigame",
+            "LinecasterCatalog", "ChangeLureAnywhere", "BiteWaitMultiplier" })
+        {
+            var previous = new ConfigDefinition("Fishing", key);
+            if (!pending.TryGetValue(previous, out string value))
+                continue;
+
+            var current = new ConfigDefinition(Optional, key);
+            if (!pending.ContainsKey(current))
+                pending.Add(current, value);
+            pending.Remove(previous);
+        }
+    }
 
     // BepInEx sorts sections alphabetically on save. Keep the original keys and comments.
     internal static void Save(ConfigFile config)

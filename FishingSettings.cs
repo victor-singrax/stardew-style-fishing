@@ -42,17 +42,17 @@ internal sealed class FishingSettings
             return new Color((rgb >> 16) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
         }
 
-        AllReelbugsInAnyWater = file.Bind("Fishing", "AllReelbugsInAnyWater", false,
+        AllReelbugsInAnyWater = file.Bind(ConfigLayout.Optional, "AllReelbugsInAnyWater", false,
             "Use an equal chance for every collectible reelbug at valid fishing spots, regardless of area or lure.").Value;
-        EnableMinigame = file.Bind("Fishing", "EnableMinigame", true,
+        EnableMinigame = file.Bind(ConfigLayout.Optional, "EnableMinigame", true,
             "Replace vanilla reeling with the fishing minigame. Other fishing features remain available when disabled.").Value;
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
-        LinecasterCatalog = file.Bind("Fishing", "LinecasterCatalog", true,
+        LinecasterCatalog = file.Bind(ConfigLayout.Optional, "LinecasterCatalog", true,
             "Open the mansion reelbug catalog from the Linecaster with Pause or F6. Requires AssetHelper.").Value;
-        ChangeLureAnywhere = file.Bind("Fishing", "ChangeLureAnywhere", true,
+        ChangeLureAnywhere = file.Bind(ConfigLayout.Optional, "ChangeLureAnywhere", true,
             "Switch between unlocked Linecaster lures in the inventory without resting at a bench.").Value;
-        BiteWaitMultiplier = Number("Fishing", "BiteWaitMultiplier", 1, 0, 10,
+        BiteWaitMultiplier = Number(ConfigLayout.Optional, "BiteWaitMultiplier", 1, 0, 10,
             "Scales the initial wait in water. 1 keeps the original timing, 0.5 halves it, 2 doubles it. Nibbles and the hook reaction window keep their original timing.");
         Start = Number("Fishing", "StartingProgress", 30, 1, 99, "Initial catch meter percentage.") / 100;
         Difficulty = Number("Fishing", "DifficultyMultiplier", 1, 0.05f, 10,

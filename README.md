@@ -4,7 +4,7 @@ A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug 
 
 ## Fishing modes
 
-Launch the mod once, close the game, then edit `BepInEx/config/local.silksongfishing.diagnostics.cfg` and relaunch. Set `EnableMinigame = false` under `[Fishing]` to use vanilla reeling while keeping the catalog, lure switching and bite wait settings available. The minigame is enabled by default. When enabled, choose a value for `Mode` in the same section.
+Launch the mod once, close the game, then edit `BepInEx/config/local.silksongfishing.diagnostics.cfg` and relaunch. Set `EnableMinigame = false` under `[Quality of Life and Optional Features]` to use vanilla reeling while keeping the catalog, lure switching and bite wait settings available. The minigame is enabled by default. When enabled, choose a value for `Mode` under `[Fishing]`.
 
 - `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths, catch windows and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
 - `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.
@@ -15,17 +15,17 @@ Both modes use the same anonymous marker. The fishing HUD keeps the species hidd
 
 Highlight the Linecaster in the tools inventory and press **Pause** (Start on most controllers) or **F6**. Use the usual navigation controls to browse the mansion's original collection board. Press Back to return to the Linecaster. The shortcut label is in English. The board uses the game's language.
 
-The catalog shows deposited reelbugs and those currently in your inventory. Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Fishing]` to disable the shortcut.
+The catalog shows deposited reelbugs and those currently in your inventory. Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Quality of Life and Optional Features]` to disable the shortcut.
 
 This feature requires [AssetHelper](https://github.com/silksong-modding/Silksong.AssetHelper) and its dependencies (I18N, MonoDetour and the MonoDetour BepInEx 5 adapter). The first launch may take longer while AssetHelper prepares the board from your installed game. The mod does not redistribute the board.
 
 ## All reelbugs in any water
 
-Set `AllReelbugsInAnyWater = true` under `[Fishing]` for an equal chance to hook any collectible reelbug at each valid fishing spot, regardless of region or lure. Cast away from the edge as usual. Special one-off catches still use the game's rules. This option is off by default and works with or without the minigame.
+Set `AllReelbugsInAnyWater = true` under `[Quality of Life and Optional Features]` for an equal chance to hook any collectible reelbug at each valid fishing spot, regardless of region or lure. Cast away from the edge as usual. Special one-off catches still use the game's rules. This option is off by default and works with or without the minigame.
 
 ## Lures and bite timing
 
-Under `[Fishing]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.
+Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.
 
 `BiteWaitMultiplier = 1` keeps the original wait. Use `0.5` for half the initial wait, `2` for twice the wait, or `0` to skip that delay. The game still plays its nibble sequence and gives you the usual time to react. The multiplier applies once per rolled delay, even if the lure gets several false nibbles.
 
@@ -34,10 +34,12 @@ Under `[Fishing]`, use `ChangeLureAnywhere = true` to cycle through unlocked lur
 Close the game before editing the configuration and restart to apply changes. Use a decimal point and omit the multiplier suffix. Existing settings are preserved. To reset an option, remove its line and relaunch.
 
 ```ini
-[Fishing]
-Mode = Species
+[Quality of Life and Optional Features]
 ChangeLureAnywhere = true
 BiteWaitMultiplier = 1
+
+[Fishing]
+Mode = Species
 StartingProgress = 30
 DifficultyMultiplier = 1
 GainPerSecond = 27

@@ -9,7 +9,7 @@ using TeamCherry.Localization;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.8.4")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.8.5")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
@@ -31,6 +31,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         Config.SaveOnConfigSet = false;
         try
         {
+            ConfigLayout.MigrateOptionalSettings(Config);
             settings = new FishingSettings(Config);
             SpeciesProfile.Configure(Config, message => Logger.LogWarning(message));
             ConfigLayout.Save(Config);
