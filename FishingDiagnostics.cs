@@ -7,7 +7,7 @@ using HutongGames.PlayMaker;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.6.0")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.6.1")]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
@@ -29,7 +29,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         {
             settings = new FishingSettings(Config);
             SpeciesProfile.Configure(Config, message => Logger.LogWarning(message));
-            Config.Save();
+            ConfigLayout.Save(Config);
         }
         finally
         {

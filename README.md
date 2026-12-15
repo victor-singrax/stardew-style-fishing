@@ -31,8 +31,8 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 - **Classic** controls both waves that drive the shared movement.
 - **Species** controls how much ratings affect the window and rates. A rating of 50 uses base values. Set all three variations to zero for identical rates and windows with distinct paths.
 - **Ratings** and **Paths** use internal species names. Each path starts at 50% height. For example, `Sea Slug = 61:104 37:148 50:107` moves to 61% over 1.04 seconds, then 37% over 1.48 seconds, then back to center over 1.07 seconds. Repeat a height to pause. Invalid sequences fall back to the built-in path.
-- **HUD** and **Colors** control positioning, scale, opacity, transitions, meter corners, glow and artwork tints.
 - **Logging** controls detailed fishing state traces.
+- **HUD** and **Colors** control positioning, scale, opacity, transitions, meter corners, glow and artwork tints.
 
 ## Build
 
