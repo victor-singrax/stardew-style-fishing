@@ -22,7 +22,11 @@ internal static class FishingMenuPortuguese
             return (label, "Pares altura:duração separados por espaços. Altura de 0 a 100 e duração de 1 a 6000 centésimos. Termine na altura 50.");
         if (section == "Colors" || section == "Area Colors")
         {
-            if (Entries.TryGetValue(key, out var color)) label = color.Label;
+            if (section == "Area Colors" && AreaNameKeys.TryGetValue(key, out var areaKey) &&
+                Language.Has(areaKey, "Map Zones"))
+                label = Language.Get(areaKey, "Map Zones");
+            else if (Entries.TryGetValue(key, out var color))
+                label = color.Label;
             return (label, "Cor RGB com seis dígitos hexadecimais, como FFF2D1.");
         }
         return Entries.TryGetValue(key, out var entry) ? entry : (label, description);
@@ -116,28 +120,32 @@ internal static class FishingMenuPortuguese
         ["LifebloodMeter"] = ("Barra de sangue vital", ""),
         ["Meter"] = ("Barra de progresso", ""),
         ["Glint"] = ("Brilho da barra", ""),
-        ["Path Of Bone"] = ("Caminho dos Ossos", ""),
-        ["Greymoor"] = ("Pântano Cinzento", ""),
-        ["Shellwood Thicket"] = ("Bosque das Cascas", ""),
-        ["City Of Song"] = ("Cidadela", ""),
-        ["The Slab"] = ("A Laje", ""),
-        ["Dustpens"] = ("Pulgotopia", ""),
-        ["Moss Cave"] = ("Gruta Musgosa", ""),
-        ["Docks"] = ("Docas Profundas", ""),
-        ["Wilds"] = ("Campos Longínquos", ""),
-        ["Weaver Shrine"] = ("Ninho Atla", ""),
-        ["Understore"] = ("Claustroforjas", ""),
-        ["Peak"] = ("Pico", ""),
-        ["Hang"] = ("Área suspensa", ""),
-        ["Arborium"] = ("Arbório", ""),
-        ["Crawlspace"] = ("Passagem estreita", ""),
-        ["Wisp"] = ("Área dos fogos-fátuos", ""),
-        ["Swamp"] = ("Águas Pestilentas", ""),
-        ["Aqueduct"] = ("Canais Pestilentos", ""),
-        ["Kelp Forest"] = ("Floresta de Algas", ""),
         ["PracticeMode"] = ("Modo de treino", "Pause e pressione F8 pra testar uma espécie e sua dificuldade."),
         ["TraceStates"] = ("Registrar estados da pesca", "Registra as etapas da pesca no log pra ajudar a investigar bugs."),
     };
+    private static readonly Dictionary<string, string> AreaNameKeys = new()
+    {
+        ["Path Of Bone"] = "PATH_OF_BONE",
+        ["Greymoor"] = "GREYMOOR",
+        ["Shellwood Thicket"] = "SHELLWOOD_THICKET",
+        ["City Of Song"] = "CITY_OF_SONG",
+        ["The Slab"] = "THE_SLAB",
+        ["Dustpens"] = "DUSTPENS",
+        ["Moss Cave"] = "MOSS_CAVE",
+        ["Docks"] = "DOCKS",
+        ["Wilds"] = "WILDS",
+        ["Weaver Shrine"] = "WEAVER_SHRINE",
+        ["Understore"] = "UNDERSTORE",
+        ["Peak"] = "PEAK",
+        ["Hang"] = "HANG",
+        ["Arborium"] = "ARBORIUM",
+        ["Crawlspace"] = "CRAWLSPACE",
+        ["Wisp"] = "WISP",
+        ["Swamp"] = "SWAMP",
+        ["Aqueduct"] = "AQUEDUCT",
+        ["Kelp Forest"] = "KELP_FOREST",
+    };
+
     // Resolve species names from the game's own localization sheet.
     private static readonly Dictionary<string, string> FishNameKeys = new()
     {
