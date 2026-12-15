@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using System.Linq;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -8,12 +9,13 @@ using TeamCherry.Localization;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.8.3")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.8.4")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
     private static ManualLogSource log;
+    private static Func<ReelbugSource, UnityEngine.GameObject, bool> isNearEdge;
 
     private void Awake()
     {
@@ -47,6 +49,15 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
 
         if (settings.Diagnostics)
             Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
+        if (settings.AllReelbugsInAnyWater)
+        {
+            isNearEdge = (Func<ReelbugSource, UnityEngine.GameObject, bool>)AccessTools
+                .Method(typeof(ReelbugSource), "GetIsNearEdge")
+                .CreateDelegate(typeof(Func<ReelbugSource, UnityEngine.GameObject, bool>));
+            harmony.Patch(getReelbug,
+                prefix: new HarmonyMethod(typeof(FishingDiagnostics), nameof(BeforeReelbugRoll)),
+                postfix: new HarmonyMethod(typeof(FishingDiagnostics), nameof(UseGlobalReelbugPool)) { priority = Priority.First });
+        }
         if (settings.EnableMinigame)
             Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
         if (settings.EnableMinigame || settings.BiteWaitMultiplier != 1f)
@@ -102,6 +113,25 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             (name.IndexOf("linecast", StringComparison.OrdinalIgnoreCase) >= 0 ||
              name.IndexOf("reelbug", StringComparison.OrdinalIgnoreCase) >= 0 ||
              name.IndexOf("fishing", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
+    private static void BeforeReelbugRoll(bool ___caughtReelbugPersistent, out bool __state)
+    {
+        __state = ___caughtReelbugPersistent;
+    }
+
+    private static void UseGlobalReelbugPool(ReelbugSource __instance, UnityEngine.GameObject __0,
+        bool ___caughtReelbugPersistent, bool __state, ref Reelbug __result)
+    {
+        // Leave one-off catches and casts at the water's edge to the game.
+        if ((!__state && ___caughtReelbugPersistent) || !__instance.CanCatchReelbug ||
+            !__0 || isNearEdge(__instance, __0))
+            return;
+
+        var pool = GlobalSettings.Reelbugs.GetAllReelbugs()?
+            .Where(fish => fish && fish.GetCollectibleReelbug()).Distinct().ToArray();
+        if (pool != null && pool.Length > 0)
+            __result = pool[UnityEngine.Random.Range(0, pool.Length)];
     }
 
     private static void TrackCandidate(UnityEngine.GameObject __0, object __result)

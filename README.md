@@ -19,6 +19,10 @@ The catalog shows deposited reelbugs and those currently in your inventory. Brow
 
 This feature requires [AssetHelper](https://github.com/silksong-modding/Silksong.AssetHelper) and its dependencies (I18N, MonoDetour and the MonoDetour BepInEx 5 adapter). The first launch may take longer while AssetHelper prepares the board from your installed game. The mod does not redistribute the board.
 
+## All reelbugs in any water
+
+Set `AllReelbugsInAnyWater = true` under `[Fishing]` for an equal chance to hook any collectible reelbug at each valid fishing spot, regardless of region or lure. Cast away from the edge as usual. Special one-off catches still use the game's rules. This option is off by default and works with or without the minigame.
+
 ## Lures and bite timing
 
 Under `[Fishing]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.
