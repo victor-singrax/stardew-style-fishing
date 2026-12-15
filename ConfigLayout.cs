@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using BepInEx.Configuration;
-using HarmonyLib;
 
 namespace StardewStyleFishing;
 
@@ -16,11 +16,14 @@ internal static class ConfigLayout
         $"[{Optional}]", "[Fishing]", "[Classic]", "[Species]", "[Ratings]", "[Paths]", "[Logging]", "[Debug]", "[Perfect Catch]", "[HUD]", "[Colors]", "[Area Colors]"
     };
 
+    private static Dictionary<ConfigDefinition, string> PendingEntries(ConfigFile config) =>
+        typeof(ConfigFile).GetProperty("OrphanedEntries", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+            ?.GetValue(config) as Dictionary<ConfigDefinition, string>;
+
     internal static void MigrateOptionalSettings(ConfigFile config)
     {
         // BepInEx keeps settings from disk that have yet to be bound here.
-        var pending = Traverse.Create(config).Property("OrphanedEntries")
-            .GetValue<Dictionary<ConfigDefinition, string>>();
+        var pending = PendingEntries(config);
         if (pending == null)
             return;
 
@@ -63,12 +66,24 @@ internal static class ConfigLayout
         }
     }
 
+    internal static void RestoreDefaults(ConfigFile config)
+    {
+        bool autoSave = config.SaveOnConfigSet;
+        config.SaveOnConfigSet = false;
+        try
+        {
+            foreach (var key in config.Keys.ToArray())
+                config[key].BoxedValue = config[key].DefaultValue;
+            Save(config);
+        }
+        finally { config.SaveOnConfigSet = autoSave; }
+    }
+
     // BepInEx sorts sections alphabetically on save. Keep the original keys and comments.
     internal static void Save(ConfigFile config)
     {
         // FishingSettings has already bound the supported area colors.
-        var pending = Traverse.Create(config).Property("OrphanedEntries")
-            .GetValue<Dictionary<ConfigDefinition, string>>();
+        var pending = PendingEntries(config);
         if (pending != null)
             foreach (var entry in pending.Keys.Where(key => key.Section == "Area Colors").ToArray())
                 pending.Remove(entry);

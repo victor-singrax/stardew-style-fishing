@@ -52,7 +52,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             harmony.Patch(AccessTools.Method(typeof(InventoryPaneStandalone), method),
                 postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(UseMenuClock)));
         instance = this;
-        log.LogInfo("Linecaster catalog enabled.");
+        if (FishingDiagnostics.DiagnosticsEnabled) log.LogInfo("Linecaster catalog enabled.");
     }
 
     private static void Display(InventoryItemToolManager __instance, InventoryItemSelectable __0)
@@ -166,7 +166,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             AccessTools.PropertySetter(typeof(InventoryItemManager), "IsActionsBlocked").Invoke(board, new object[] { false });
             var cursor = root.GetComponentInChildren<InventoryCursor>(true);
             if (cursor) cursor.Activate();
-            log.LogDebug("Restored catalog focus after the opening transition.");
+            if (FishingDiagnostics.DiagnosticsEnabled) log.LogDebug("Restored catalog focus after the opening transition.");
         }
         if (actions.MenuSubmit.WasPressed) board.SubmitButtonSelected();
         if (actions.MenuSubmit.WasReleased) board.SubmitButtonReleaseSelected();
@@ -182,7 +182,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         repeatAt = Time.unscaledTime + (repeat ? 0.12f : 0.32f);
         var previous = board.CurrentSelected;
         board.MoveSelection(direction.Value);
-        if (previous != board.CurrentSelected) log.LogDebug($"Catalog moved {direction}.");
+        if (FishingDiagnostics.DiagnosticsEnabled && previous != board.CurrentSelected) log.LogDebug($"Catalog moved {direction}.");
     }
 
     private void Update()
@@ -225,7 +225,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             transitionDeadline = Time.unscaledTime + 0.75f;
             board.OpenBoard();
             opened = true;
-            log.LogInfo($"Opened the mansion catalog with {owner.Count} reelbugs.");
+            if (FishingDiagnostics.DiagnosticsEnabled) log.LogInfo($"Opened the mansion catalog with {owner.Count} reelbugs.");
         }
         finally
         {
@@ -237,7 +237,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     {
         if (board)
         {
-            log.LogDebug("Returning from the catalog to the Linecaster.");
+            if (FishingDiagnostics.DiagnosticsEnabled) log.LogDebug("Returning from the catalog to the Linecaster.");
             board.BoardClosed -= Restore;
         }
         if (root) Destroy(root);

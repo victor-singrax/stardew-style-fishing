@@ -35,7 +35,6 @@ internal static class FishingConfigMenu
                     portuguese = currentPortuguese;
                 }
                 MenuScreenNavigation.Show(root);
-                UnityEngine.Debug.Log("Stardew-Style Fishing configuration opened from the main menu.");
             };
             return button;
         });
@@ -61,6 +60,26 @@ internal static class FishingConfigMenu
     {
         var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text(title));
         AddSections(screen, config, sections);
+        if (title == "Advanced")
+            screen.Add(Link("Restore Defaults", () => ResetMenu(config)));
+        return screen;
+    }
+
+    private static SimpleMenuScreen ResetMenu(ConfigFile config)
+    {
+        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text("Restore Defaults"));
+        screen.Add(new TextLabel(FishingMenuPortuguese.Text("Reset all fishing settings for every save?")));
+        var cancel = new TextButton(FishingMenuPortuguese.Text("Cancel"));
+        cancel.OnSubmit += () => MenuScreenNavigation.GoBack(1);
+        screen.Add(cancel);
+        var confirm = new TextButton(FishingMenuPortuguese.Text("Reset All Settings"));
+        confirm.OnSubmit += () =>
+        {
+            if (!AtTitle()) return;
+            ConfigLayout.RestoreDefaults(config);
+            MenuScreenNavigation.GoBack(1);
+        };
+        screen.Add(confirm);
         return screen;
     }
 
@@ -73,8 +92,28 @@ internal static class FishingConfigMenu
                 sectionEntries = sectionEntries.OrderByDescending(entry => entry.DefaultValue is true);
             var entries = sectionEntries.ToArray();
             string title = section == ConfigLayout.Optional ? "Quality of Life" : section;
-            screen.Add(Link(title, () => Page(title, entries, 0)));
+            screen.Add(Link(title, () => entries.Length > PageSize * 3
+                ? PageIndex(title, entries) : Page(title, entries, 0)));
         }
+    }
+
+    // Group long lists into pairs of pages so Back never has to unwind ten screens.
+    private static SimpleMenuScreen PageIndex(string title, ConfigEntryBase[] entries)
+    {
+        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text(title));
+        for (int i = 0; i < entries.Length; i += 2 * PageSize)
+        {
+            int start = i;
+            int end = Math.Min(i + 2 * PageSize, entries.Length);
+            string NameAt(int index)
+            {
+                var key = entries[index].Definition.Key;
+                return FishingMenuPortuguese.Entry(entries[index].Definition.Section, key, key, "").Label;
+            }
+            string range = $"{NameAt(start)} - {NameAt(end - 1)}";
+            screen.Add(Link(range, () => Page(title, entries, start)));
+        }
+        return screen;
     }
 
     private static TextButton Link(string title, Func<SimpleMenuScreen> create)
@@ -96,6 +135,11 @@ internal static class FishingConfigMenu
             var label = Regex.Replace(entry.Definition.Key, @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
             var description = entry.Description.Description;
             (label, description) = FishingMenuPortuguese.Entry(entry.Definition.Section, entry.Definition.Key, label, description);
+            if (entry.Definition.Section == "Ratings")
+            {
+                AddChoice(screen, entry, label, description, ChoiceModels.ForValues(Enumerable.Range(0, 101).ToList()));
+                continue;
+            }
             if (type == typeof(bool))
             {
                 AddChoice(screen, entry, label, description, ChoiceModels.ForBool());
@@ -133,13 +177,26 @@ internal static class FishingConfigMenu
                 },
                 (string value, out string text) => { text = value; return true; },
                 entry.GetSerializedValue());
-            model.OnValueChanged += value => { if (AtTitle()) entry.SetSerializedValue(value); };
             var input = new TextInput<string>(label, model, WithDefault(description, TomlTypeConverter.ConvertToString(entry.DefaultValue, type)));
-            input.InputField.SetTextWithoutNotify(entry.GetSerializedValue());
+            void Refresh()
+            {
+                var saved = entry.GetSerializedValue();
+                model.SetTextValue(saved);
+                input.InputField.SetTextWithoutNotify(saved);
+            }
+            Refresh();
+            screen.OnShow += _ => Refresh();
+            input.InputField.onEndEdit.AddListener(value =>
+            {
+                model.SetTextValue(value);
+                if (AtTitle() && model.IsTextValid && value != entry.GetSerializedValue())
+                    entry.SetSerializedValue(value);
+                Refresh();
+            });
             FitDescription(input.DescriptionText);
             screen.Add(input);
         }
-        if (offset + PageSize < entries.Length)
+        if (offset + PageSize < entries.Length && (pages <= 3 || offset % (2 * PageSize) == 0))
             screen.Add(Link("Next Page", () => Page(title, entries, offset + PageSize)));
         return screen;
     }
@@ -148,8 +205,9 @@ internal static class FishingConfigMenu
         choice.SetValue((T)entry.DefaultValue);
         description = WithDefault(description, choice.DisplayString().Localized);
         choice.SetValue((T)entry.BoxedValue);
-        choice.OnValueChanged += value => { if (AtTitle()) entry.BoxedValue = value; };
+        choice.OnValueChanged += value => { if (AtTitle() && !Equals(value, entry.BoxedValue)) entry.BoxedValue = value; };
         var element = new ChoiceElement<T>(label, choice, description);
+        screen.OnShow += _ => choice.SetValue((T)entry.BoxedValue);
         FitDescription(element.DescriptionText);
         screen.Add(element);
     }

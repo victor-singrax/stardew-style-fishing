@@ -7,6 +7,10 @@ A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug 
 Upgrading from Silksong Fishing? Remove the old `SilksongFishing.dll` before launching. On first launch, existing settings are copied to `StardewStyleFishing.cfg` if that file does not already exist.
 
 With [ModMenu 1.0](https://thunderstore.io/c/hollow-knight-silksong/p/silksong_modding/ModMenu/) installed, open **Options → Mods → Stardew-Style Fishing** from the title screen. Settings apply when you enter a save and are shared across slots. To change them again, return to the title screen, edit the options, and reload your save.
+Use **Advanced → Restore Defaults** to reset every mod setting across all slots, including custom ratings and paths. Choose Cancel to keep your changes. This does not modify save files. Under Advanced, choose a species range and use left/right to adjust ratings. Text fields require a keyboard and save valid edits when you leave the field.
+
+Practice and diagnostic tracing are off by default. Enable `TraceStates` under Logging to troubleshoot fishing.
+
 For ModMenu 1.0.0, use UnityHelper 1.2.0 or newer. The package lists UnityHelper 1.0.1, which lacks a method called when ModMenu adds its Options button.
 
 The same settings are available in `BepInEx/config/StardewStyleFishing.cfg`. Edit the file from the title screen and load a save to apply the changes. Set `EnableMinigame = false` under `[Quality of Life and Optional Features]` to use vanilla reeling while keeping the catalog, lure switching and bite wait settings available. The minigame is enabled by default. When enabled, choose a value for `Mode` under `[Fishing]`.
@@ -92,9 +96,9 @@ Under `[Perfect Catch]`, use `Enabled` to toggle the feature or `GracePeriod` to
 
 ## Fishing practice
 
-Practice is off by default. Set `PracticeMode = true` under `[Debug]` and restart the game. Pause during gameplay and press **F8** to open practice. Page Up and Page Down cycle through the 60 configured species in rating order. Type a rating from 0 to 100 or adjust it with + and - (hold Shift for steps of ten). Home restores that species’ configured rating. The selected path stays fixed when adjusting the rating.
+Practice is off by default. Set `PracticeMode = true` under `[Debug]` and load a save. Pause during gameplay and press **F8** to open practice. Page Up and Page Down cycle through the 60 configured species in rating order. Type a rating from 0 to 100 or adjust it with + and - (hold Shift for steps of ten). Home restores that species’ configured rating. The selected path stays fixed when adjusting the rating.
 
-Press **R** to start or retry. Hold Space, F or RB to raise the bar. Each result shows elapsed time and the percentage of time on target. F8 closes practice. Resuming gameplay also ends practice. Practice uses your current difficulty settings and grants no catches.
+Press **R** to start or retry. Hold Space, F, RB or A to raise the bar. Each result shows elapsed time and the percentage of time on target. F8 closes practice. Resuming gameplay also ends practice. Practice uses your current difficulty settings and grants no catches.
 
 ## Build
 

@@ -62,14 +62,14 @@ internal sealed class PerfectCatch
         if (settings.ShowPerfectText && !TitleFont)
         {
             TitleFont = FindLoaded<Font>("TrajanPro-Bold", "TrajanPro-Regular", "Perpetua");
-            log.LogDebug($"Perfect catch font: {(TitleFont ? TitleFont.name : "UI default")}");
+            if (settings.Diagnostics) log.LogDebug($"Perfect catch font: {(TitleFont ? TitleFont.name : "UI default")}");
         }
         if (!source) return;
         if (!reward)
         {
             reward = FindLoaded<AudioClip>("shiny_item_pickup", "ui_spool_shard_fill_up",
                 "ui_rosary_counter_add_end", "ui_button_confirm");
-            log.LogDebug($"Perfect catch sound: {(reward ? reward.name : "unavailable")}");
+            if (settings.Diagnostics) log.LogDebug($"Perfect catch sound: {(reward ? reward.name : "unavailable")}");
         }
         if (!reward) return;
         source.ignoreListenerPause = practice;

@@ -14,7 +14,7 @@ namespace StardewStyleFishing;
 
 [ModMenuIgnore]
 [BepInDependency(FishingConfigMenu.PluginId, BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.11.7")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.12.0")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
@@ -24,6 +24,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
     private static FishingSettings settings;
     private static bool preferUncaughtReelbugs => settings.PreferUncaughtReelbugs;
     private static bool removeJunk => settings.RemoveJunk;
+    internal static bool DiagnosticsEnabled => settings?.Diagnostics == true;
     internal static bool CatalogEnabled => settings?.LinecasterCatalog == true;
     private FishingMinigame minigame;
     private static Func<ReelbugSource, UnityEngine.GameObject, bool> isNearEdge;
@@ -33,7 +34,6 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         log = Logger;
         instance = this;
         var harmony = new Harmony(PluginId);
-        var enterState = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
         var getReelbug = AccessTools.Method(
             AccessTools.TypeByName("ReelbugSource"), "GetReelbug",
             new[] { typeof(UnityEngine.GameObject) });
@@ -42,7 +42,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(FishingConfigMenu.PluginId))
         {
             FishingConfigMenu.Register(Config);
-            Logger.LogInfo("Registered title-screen fishing settings with ModMenu.");
+            if (DiagnosticsEnabled) Logger.LogInfo("Registered title-screen fishing settings with ModMenu.");
         }
         foreach (var method in AccessTools.GetDeclaredMethods(typeof(GameManager))
             .Where(method => method.Name == "LoadGameFromUI" || method.Name == "StartNewGame"))
@@ -55,7 +55,6 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             new[] { typeof(InventoryItemSelectable) });
         Patch(harmony, setDisplay, nameof(BrightenLurePrompt), prefix: false);
 
-        Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
         harmony.Patch(AccessTools.Method(typeof(ReelbugGroup), "GetReelbug"),
             transpiler: new HarmonyMethod(typeof(FishingDiagnostics), nameof(PreferUncaughtInLocalRoll)),
             postfix: new HarmonyMethod(typeof(FishingDiagnostics), nameof(RejectJunk)));
@@ -81,7 +80,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         {
             instance.ReadSettings(true);
             instance.minigame.Configure(settings);
-            log.LogInfo("Applied fishing settings for this save session.");
+            if (DiagnosticsEnabled) log.LogInfo("Applied fishing settings for this save session.");
         }
         catch (IOException ex)
         {
@@ -127,7 +126,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         else
             harmony.Patch(target, postfix: hook);
 
-        Logger.LogInfo($"Monitoring {target.DeclaringType?.Name}.{target.Name}.");
+        if (DiagnosticsEnabled) Logger.LogInfo($"Monitoring {target.DeclaringType?.Name}.{target.Name}.");
     }
 
     private static void BrightenLurePrompt(InventoryItemSelectable __0, bool ___showCustomTogglePrompt,
@@ -150,9 +149,8 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         return false;
     }
 
-    private static void LogFishingState(Fsm __instance, FsmState __0)
+    internal static void LogFishingState(Fsm __instance, FsmState __0)
     {
-        if (!settings.Diagnostics) return;
         var fsm = __instance.Name;
         var owner = __instance.Owner;
         var objectName = owner == null ? null : owner.name;

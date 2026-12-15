@@ -12,14 +12,29 @@ internal static class FishingMenuPortuguese
 
     internal static (string Label, string Description) Entry(string section, string key, string label, string description)
     {
-        if (!Active) return (label, description);
+        if (!Active) return (label, section == "Paths" ? "Height:duration pairs. End at 50." : key switch
+        {
+            "AutoHook" => "Start the minigame on a bite. You still reel in the fish.",
+            "ShowReelbugIcon" => "Show the species icon instead of the lure icon when available.",
+            "PreferUncaughtReelbugs" => "Favor uncaught species in the current fishing pool.",
+            "AllReelbugsInAnyWater" => "Give all species equal odds in any area with any lure.",
+            "EnableMinigame" => "Replace normal reeling. Other options work independently.",
+            "LinecasterCatalog" => "Highlight the Linecaster and press Pause or F6. Requires AssetHelper.",
+            "BiteWaitMultiplier" => "Scale the wait for a bite. 0.5 halves it and 2 doubles it.",
+            "DifficultyMultiplier" => "Divide gain and multiply loss by this value. Below 1 is easier.",
+            "PracticeMode" => "Press F8 while paused to practice without earning catches.",
+            "GracePeriod" => "Seconds allowed per miss before losing a perfect catch.",
+            "Theme" => "Use area colors or keep the classic palette everywhere.",
+            "LureMeterEffects" => "Animate the progress bar for Lava and Lifeblood lures.",
+            _ => description
+        });
         if ((section == "Ratings" || section == "Paths") && FishNameKeys.TryGetValue(key, out var nameKey) &&
             Language.Has(nameKey, "Bay"))
             label = Language.Get(nameKey, "Bay");
         if (section == "Ratings")
             return (label, "Notas mais altas reduzem o ganho e aumentam a perda de progresso.");
         if (section == "Paths")
-            return (label, "Pares altura:duração separados por espaços. Altura de 0 a 100 e duração de 1 a 6000 centésimos. Termine na altura 50.");
+            return (label, "Pares altura:duração. Termine em 50.");
         if (section == "Colors" || section == "Area Colors")
         {
             if (section == "Area Colors" && AreaNameKeys.TryGetValue(key, out var areaKey) &&
@@ -41,6 +56,10 @@ internal static class FishingMenuPortuguese
         ["Species"] = "Espécies",
         ["Classic"] = "Clássico",
         ["Visuals"] = "Visual",
+        ["Restore Defaults"] = "Restaurar padrões",
+        ["Reset all fishing settings for every save?"] = "Restaurar a pesca em todos os saves?",
+        ["Cancel"] = "Cancelar",
+        ["Reset All Settings"] = "Restaurar todas as opções",
         ["Advanced"] = "Avançado",
         ["Perfect Catch"] = "Captura perfeita",
         ["Colors"] = "Cores",
@@ -60,9 +79,9 @@ internal static class FishingMenuPortuguese
     private static readonly Dictionary<string, (string Label, string Description)> Entries = new()
     {
         ["PreferUncaughtReelbugs"] = ("Priorizar peixes novos", "Dá preferência a espécies que você ainda não pescou no conjunto atual."),
-        ["AllReelbugsInAnyWater"] = ("Todos os peixes em qualquer água", "Sorteia qualquer espécie colecionável nos pontos de pesca, sem restrição de área ou isca."),
+        ["AllReelbugsInAnyWater"] = ("Peixes em qualquer água", "Todas as espécies têm chances iguais em qualquer área e com qualquer isca."),
         ["EnableMinigame"] = ("Ativar minigame", "Troca o recolhimento padrão pelo minigame de pesca."),
-        ["SkipJunkMinigame"] = ("Pular minigame para lixo", "Use o botão de puxar pra recolher o lixo sem minigame. Requer o minigame ativado."),
+        ["SkipJunkMinigame"] = ("Pular minigame para lixo", "Puxe o lixo sem iniciar o minigame."),
         ["RemoveJunk"] = ("Remover lixo", "Exclui o lixo do sorteio de pesca."),
         ["FishDirectToInventory"] = ("Peixe direto pro inventário", "Envia o peixe capturado ao inventário e pula o recolhimento."),
         ["AutoHook"] = ("Fisgada automática", "Abre o minigame ao fisgar um peixe. Você ainda precisa capturá-lo."),

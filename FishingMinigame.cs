@@ -43,6 +43,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private Texture2D frameTexture;
     private Texture2D windowTexture;
     private Texture2D areaWindow;
+    private GUIStyle practiceStyle, perfectStyle;
     private Texture2D clippedWindow;
     private Color32[] classicPixels, regionalPixels, clippedPixels;
     private int[] firstRow, lastRow;
@@ -84,7 +85,7 @@ public sealed class FishingMinigame : MonoBehaviour
         instance = this;
         var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
         harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnEnterState)));
-        logger.LogInfo("Fishing minigame hook installed.");
+        if (options.Diagnostics) logger.LogInfo("Fishing minigame hook installed.");
     }
 
     internal void Configure(FishingSettings options)
@@ -103,6 +104,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private static void OnEnterState(Fsm __instance, ref FsmState __0)
     {
+        if (instance.settings.Diagnostics) FishingDiagnostics.LogFishingState(__instance, __0);
         var state = __0?.Name;
         if (state != "Set Reelbug" && state != "Hooked" && state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
             return;
@@ -147,7 +149,7 @@ public sealed class FishingMinigame : MonoBehaviour
         // The lure also handles snagged quest items. Keep their original interaction.
         if (IsSnagged(__instance))
         {
-            instance.log.LogInfo("Keeping vanilla reeling for a snagged item.");
+            if (instance.settings.Diagnostics) instance.log.LogInfo("Keeping vanilla reeling for a snagged item.");
             return;
         }
 
@@ -253,7 +255,7 @@ public sealed class FishingMinigame : MonoBehaviour
     {
         var item = settings.ShowReelbugIcon && fish ? fish.GetCollectibleReelbug() : null;
         speciesIcon = item ? item.GetCollectionIcon() : null;
-        if (settings.ShowReelbugIcon && fish)
+        if (settings.Diagnostics && settings.ShowReelbugIcon && fish)
             log.LogDebug($"Marker for {fish.name}: {(speciesIcon ? speciesIcon.name : "default")}");
     }
 
@@ -340,7 +342,7 @@ public sealed class FishingMinigame : MonoBehaviour
         progress = settings.Start;
         perfectWin = false;
         perfect.Reset();
-        if (!practicing) log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
+        if (settings.Diagnostics && !practicing) log.LogInfo(profile == null ? "Classic round started." : "Species round started.");
     }
 
     private void UpdatePractice()
@@ -410,7 +412,8 @@ public sealed class FishingMinigame : MonoBehaviour
         if (practicing)
         {
             bool held = Input.GetKey(KeyCode.Space) || Input.GetKey(KeyCode.F) ||
-                InControl.InputManager.ActiveDevice.RightBumper.IsPressed;
+                InControl.InputManager.ActiveDevice.RightBumper.IsPressed ||
+                InControl.InputManager.ActiveDevice.Action1.IsPressed;
             AdvanceRound(Time.unscaledDeltaTime, held);
         }
         else exitRemaining = Mathf.Max(0f, exitRemaining - Time.unscaledDeltaTime);
@@ -449,7 +452,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
         if (!fishing.Owner || !fishing.Owner.isActiveAndEnabled || fishing.ActiveStateName != MinigameState)
         {
-            log.LogInfo($"Fishing interrupted by the game after {elapsed:F1}s at {progress:P0} progress (state: {fishing.ActiveStateName}).");
+            if (settings.Diagnostics) log.LogInfo($"Fishing interrupted by the game after {elapsed:F1}s at {progress:P0} progress (state: {fishing.ActiveStateName}).");
             fishing = null;
             return;
         }
@@ -494,18 +497,19 @@ public sealed class FishingMinigame : MonoBehaviour
             practicing = false;
             var result = perfectWin && settings.ShowPerfectText ? FishingMenuPortuguese.Text("Perfect!") : won ? "Caught" : "Escaped";
             practiceResult = $"{result}   {elapsed:F1}s   {alignedSeconds / elapsed:P0} on target";
-            log.LogInfo($"Practice {practiceNames[practiceIndex]} ({practiceRating}): {practiceResult}");
+            if (settings.Diagnostics) log.LogInfo($"Practice {practiceNames[practiceIndex]} ({practiceRating}): {practiceResult}");
             return;
         }
         var fsm = fishing;
         fishing = null;
-        log.LogInfo(won ? $"Catch meter filled after {elapsed:F1}s." : $"Catch meter emptied after {elapsed:F1}s.");
+        if (settings.Diagnostics) log.LogInfo(won ? $"Catch meter filled after {elapsed:F1}s." : $"Catch meter emptied after {elapsed:F1}s.");
         fsm.SetState(won ? "Attack Win" : "Hook Fail");
     }
 
     private void OnGUI()
     {
-        if (Event.current.type != EventType.Repaint || !GameManager.SilentInstance)
+        if ((!practiceOpen && fishing == null && exitRemaining <= 0f) ||
+            Event.current.type != EventType.Repaint || !GameManager.SilentInstance)
             return;
         if (practiceOpen && GameManager.SilentInstance.IsGamePaused())
         {
@@ -513,18 +517,15 @@ public sealed class FishingMinigame : MonoBehaviour
             GUI.color = new Color(0.015f, 0.025f, 0.05f, 0.95f);
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleLeft,
-                fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.width / 90f))
-            };
+            var style = practiceStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
+            style.fontSize = Mathf.Max(10, Mathf.RoundToInt(Mathf.Min(Screen.width / 90f, Screen.height / 48f)));
             string name = practiceNames[practiceIndex];
             string status = practicing ? $"{elapsed:F1}s    {progress:P0} progress" : practiceResult;
             GUI.Label(new Rect(Screen.width * 0.04f, 0, Screen.width * 0.36f, Screen.height),
                 $"FISHING PRACTICE   /   {practiceIndex + 1} of {practiceNames.Length}\n\n" +
                 $"{name}   ·   Rating {practiceRating}\n{status}\n\n" +
                 "PgUp / PgDn    Change species\nType rating    0 to 100\n+ / -    Rating   (Shift for 10)\nHome    Restore species rating\n\n" +
-                "R    Start / retry\nSpace / F / RB    Raise bar\nF8    Close", style);
+                "R    Start / retry\nSpace / F / RB / A    Raise bar\nF8    Close", style);
             GUI.color = oldColor;
             if (!practicing && exitRemaining <= 0f) return;
         }
@@ -539,9 +540,12 @@ public sealed class FishingMinigame : MonoBehaviour
         var fade = settings.Opacity * entrance * (1f - Mathf.SmoothStep(0f, 1f, fadeTime));
         var scale = Mathf.Min(Screen.height / 1080f, Screen.width / 900f);
         scale *= settings.Scale * Mathf.Lerp(settings.EntryScale, 1f, entrance);
+        // Reserve the title throughout the round so a perfect catch never shifts the frame.
+        float headroom = settings.PerfectEnabled && settings.ShowPerfectText ? 54f : 0f;
+        scale = Mathf.Min(scale, Screen.height / (520f + headroom));
         var drift = settings.EntryDrift * (1f - entrance) + (won ? settings.WinDrift : settings.EscapeDrift) * exit;
         var origin = new Vector2(Mathf.Clamp(Screen.width * settings.Horizontal - 70f * scale, 0, Screen.width - 160f * scale),
-            Mathf.Clamp(Screen.height * settings.Vertical + (drift - 260f) * scale, 0, Screen.height - 520f * scale));
+            Mathf.Clamp(Screen.height * settings.Vertical + (drift - 260f) * scale, headroom * scale, Screen.height - 520f * scale));
         var previous = GUI.color;
 
         void Draw(Texture texture, Rect bounds, Color tint, float radius = 0f)
@@ -638,7 +642,7 @@ public sealed class FishingMinigame : MonoBehaviour
                 float sweep = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(exit * 1.8f));
                 float y = Mathf.Lerp(451, 66, sweep);
                 var gold = new Color(1f, 0.77f, 0.24f, Mathf.Sin(sweep * Mathf.PI));
-                foreach (int x in new[] { 38, 102 })
+                for (int x = 38; x <= 102; x += 64)
                 {
                     Draw(halo, new Rect(x - 17, y - 72, 34, 144), gold);
                     Draw(glintTexture, new Rect(x - 17, y - 15, 34, 30), gold);
@@ -658,20 +662,18 @@ public sealed class FishingMinigame : MonoBehaviour
                 }
                 if (settings.ShowPerfectText)
                 {
-                    var title = new GUIStyle(GUI.skin.label)
-                    {
-                        alignment = TextAnchor.MiddleCenter,
-                        fontSize = Mathf.Max(12, Mathf.RoundToInt(28 * scale)),
-                        fontStyle = perfect.TitleFont ? FontStyle.Normal : FontStyle.Bold
-                    };
-                    if (perfect.TitleFont) title.font = perfect.TitleFont;
+                    var title = perfectStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+                    title.fontSize = Mathf.Max(8, Mathf.RoundToInt(28 * scale));
+                    title.fontStyle = perfect.TitleFont ? FontStyle.Normal : FontStyle.Bold;
+                    title.font = perfect.TitleFont ? perfect.TitleFont : GUI.skin.label.font;
                     title.normal.textColor = Color.white;
-                    float left = Mathf.Clamp(origin.x + 70 * scale - 90 * scale, 0, Screen.width - 180 * scale);
+                    string message = FishingMenuPortuguese.Text("Perfect!");
+                    float left = Mathf.Clamp(origin.x + 70 * scale - 90 * scale, 0, Screen.width - 181 * scale);
                     var rect = new Rect(left, Mathf.Max(0, origin.y - (40 + 14 * exit) * scale), 180 * scale, 40 * scale);
                     GUI.color = new Color(0.08f, 0.04f, 0.01f, fade);
-                    GUI.Label(new Rect(rect.x + scale, rect.y + 2 * scale, rect.width, rect.height), FishingMenuPortuguese.Text("Perfect!"), title);
+                    GUI.Label(new Rect(rect.x + scale, rect.y + 2 * scale, rect.width, rect.height), message, title);
                     GUI.color = new Color(1f, 0.88f, 0.46f, fade);
-                    GUI.Label(rect, FishingMenuPortuguese.Text("Perfect!"), title);
+                    GUI.Label(rect, message, title);
                 }
             }
         }
