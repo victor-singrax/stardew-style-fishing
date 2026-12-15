@@ -102,6 +102,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
         if (!fishing.Owner || !fishing.Owner.isActiveAndEnabled || fishing.ActiveStateName != MinigameState)
         {
+            log.LogInfo($"Fishing interrupted by the game after {elapsed:F1}s at {progress:P0} progress (state: {fishing.ActiveStateName}).");
             fishing = null;
             return;
         }
@@ -119,7 +120,7 @@ public sealed class FishingMinigame : MonoBehaviour
         var aligned = Mathf.Abs(fish - bar) <= HalfBar;
         alignmentLight = Mathf.MoveTowards(alignmentLight, aligned ? 1f : 0f, dt / 0.12f);
         progress = Mathf.Clamp01(progress + (aligned ? 0.27f : -0.16f) * dt);
-        if (progress is > 0f and < 1f && elapsed < 20f)
+        if (progress is > 0f and < 1f)
             return;
 
         // Let the game resolve the catch immediately while the HUD fades independently.
@@ -127,7 +128,7 @@ public sealed class FishingMinigame : MonoBehaviour
         var won = progress >= 1f;
         var fsm = fishing;
         fishing = null;
-        log.LogInfo(won ? "Fishing minigame won." : "Fishing minigame lost.");
+        log.LogInfo(won ? $"Catch meter filled after {elapsed:F1}s." : $"Catch meter emptied after {elapsed:F1}s.");
         fsm.SetState(won ? "Attack Win" : "Hook Fail");
     }
 
