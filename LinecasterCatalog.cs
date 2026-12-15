@@ -1,0 +1,225 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx.Logging;
+using HarmonyLib;
+using Silksong.AssetHelper.ManagedAssets;
+using TeamCherry.Localization;
+using TeamCherry.NestedFadeGroup;
+using UnityEngine;
+
+namespace SilksongFishing;
+
+internal sealed class LinecasterCatalog : MonoBehaviour
+{
+    private static LinecasterCatalog instance;
+    private static readonly AccessTools.FieldRef<InputHandler, HeroActions> Actions =
+        AccessTools.FieldRefAccess<InputHandler, HeroActions>("inputActions");
+    private ManagedAsset<GameObject> asset;
+    private ManualLogSource log;
+    private InventoryItemToolManager tools;
+    private InventoryPane pane;
+    private GameObject prompt;
+    private CollectionViewBoard board;
+    private GameObject root;
+    private bool busy;
+    private int closedFrame = -1;
+    private readonly List<Renderer> hidden = new();
+    private readonly List<Canvas> canvases = new();
+
+    internal void Install(Harmony harmony, ManualLogSource logger)
+    {
+        log = logger;
+        asset = ManagedAsset<GameObject>.FromSceneAsset("Bay_Mansion_Interior", "Collection View Board");
+        harmony.Patch(AccessTools.Method(typeof(InventoryItemToolManager), "SetDisplay", new[] { typeof(InventoryItemSelectable) }),
+            postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(Display)));
+        harmony.Patch(AccessTools.Method(typeof(InventoryPaneInput), "Update"),
+            prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowInput)));
+        harmony.Patch(AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.ListenForInventoryShortcut), "OnUpdate"),
+            prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowShortcut)));
+        harmony.Patch(AccessTools.PropertyGetter(typeof(InputHandler), "PauseAllowed"),
+            prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowPause)));
+        instance = this;
+        log.LogInfo("Linecaster catalog enabled.");
+    }
+
+    private static void Display(InventoryItemToolManager __instance, InventoryItemSelectable __0)
+    {
+        if (!instance) return;
+        try { instance.ShowPrompt(__instance, __0); }
+        catch (Exception ex) { instance.log.LogError(ex); }
+    }
+
+    private static bool IsLinecaster(InventoryItemSelectable item) =>
+        item is InventoryItemToolBase tool && tool && tool.ItemData && tool.ItemData.name == "Linecaster";
+
+    private void ShowPrompt(InventoryItemToolManager manager, InventoryItemSelectable item)
+    {
+        if (tools != manager)
+        {
+            if (prompt) Destroy(prompt);
+            tools = manager;
+            pane = tools.GetComponent<InventoryPane>();
+        }
+        bool show = IsLinecaster(item);
+        if (show && !prompt)
+        {
+            var row = Traverse.Create(manager).Field("customTogglePrompt").GetValue<NestedFadeGroupBase>();
+            var label = Traverse.Create(manager).Field("customTogglePromptText").GetValue<TMProOld.TMP_Text>();
+            if (!row || !label) return;
+            var clone = Instantiate(row, row.transform.parent, false);
+            prompt = clone.gameObject;
+            clone.transform.SetSiblingIndex(row.transform.GetSiblingIndex());
+            var text = clone.GetComponentsInChildren<TMProOld.TMP_Text>(true).First(t => t.name == label.name);
+            // Keep the original text styling and layout, without the lure button glyph.
+            for (var child = text.transform; child != clone.transform; child = child.parent)
+                foreach (Transform sibling in child.parent)
+                    if (sibling != child) sibling.gameObject.SetActive(false);
+            text.text = "Reelbug Catalog  [Pause / F6]";
+            clone.AlphaSelf = 1f;
+        }
+        if (prompt) prompt.SetActive(show);
+    }
+
+    private bool Selected => tools && tools.isActiveAndEnabled && pane && pane.IsPaneActive &&
+        PlayerData.instance.isInventoryOpen && IsLinecaster(tools.CurrentSelected);
+
+    private static bool Pressed()
+    {
+        var gm = GameManager.SilentInstance;
+        return Input.GetKeyDown(KeyCode.F6) || (gm && gm.inputHandler && Actions(gm.inputHandler).Pause.WasPressed);
+    }
+
+    private static bool AllowShortcut() => !instance || !(instance.busy ||
+        instance.closedFrame == Time.frameCount || (instance.Selected && Pressed()));
+
+    private static bool AllowPause(ref bool __result)
+    {
+        if (AllowShortcut()) return true;
+        __result = false;
+        return false;
+    }
+
+    private static bool AllowInput(InventoryPaneInput __instance) =>
+        AllowShortcut() || (instance.board && instance.board.gameObject == __instance.gameObject);
+
+    private void Update()
+    {
+        if (instance != this) return;
+        if (!busy)
+        {
+            if (closedFrame != Time.frameCount && Selected && Pressed()) StartCoroutine(Open());
+            return;
+        }
+        if (!Selected) { StopAllCoroutines(); Restore(); }
+        else if (board && Pressed()) AccessTools.Method(typeof(CollectionViewBoard), "CloseBoard").Invoke(board, null);
+    }
+
+    private IEnumerator Open()
+    {
+        busy = true;
+        bool opened = false;
+        try
+        {
+            var handle = asset.Load();
+            yield return handle;
+            if (handle.OperationException != null || !handle.Result)
+                throw new InvalidOperationException("Could not load the mansion board.", handle.OperationException);
+            root = Instantiate(handle.Result);
+            root.SetActive(true);
+            // The standalone pane deactivates itself in Start before its first PaneStart.
+            yield return null;
+            board = root.GetComponent<CollectionViewBoard>();
+            var owner = new CatalogOwner();
+            board.UpdateList(owner);
+            board.BoardClosed += Restore;
+            foreach (var renderer in tools.GetComponentsInChildren<Renderer>(true))
+                if (!renderer.forceRenderingOff) { hidden.Add(renderer); renderer.forceRenderingOff = true; }
+            foreach (var canvas in tools.GetComponentsInChildren<Canvas>(true))
+                if (canvas.enabled) { canvases.Add(canvas); canvas.enabled = false; }
+            board.OpenBoard();
+            opened = true;
+            log.LogInfo($"Opened the mansion catalog with {owner.Count} reelbugs.");
+        }
+        finally
+        {
+            if (!opened) Restore();
+        }
+    }
+
+    private void Restore()
+    {
+        if (board) board.BoardClosed -= Restore;
+        if (root) Destroy(root);
+        root = null;
+        board = null;
+        foreach (var renderer in hidden) if (renderer) renderer.forceRenderingOff = false;
+        foreach (var canvas in canvases) if (canvas) canvas.enabled = true;
+        hidden.Clear();
+        canvases.Clear();
+        closedFrame = Time.frameCount;
+        busy = false;
+    }
+
+    private void OnDisable() { if (busy) Restore(); }
+}
+
+// Keep discovery and read flags local to this view. No NPC interaction or deposit.
+internal sealed class CatalogOwner : ICollectionViewBoardOwner, ICollectionViewBoardSection
+{
+    private readonly CatalogEntry[] entries;
+    public int Count => entries.Length;
+    public CatalogOwner()
+    {
+        var list = Resources.FindObjectsOfTypeAll<CollectableItemReelbugList>().FirstOrDefault();
+        var items = list ? list.GetReelbugItems() :
+            CollectableItemManager.Instance.GetAllCollectables().OfType<CollectableItemReelbug>();
+        entries = items.Select(item => new CatalogEntry(item)).ToArray();
+        if (entries.Length == 0) throw new InvalidOperationException("No reelbugs found.");
+        Sections = new ICollectionViewBoardSection[] { this };
+    }
+    public IReadOnlyList<ICollectionViewBoardSection> Sections { get; }
+    public bool HasGramaphone => false;
+    public CollectableRelic GetPlayingRelic() => null;
+    public void StopPlayingRelic() { }
+    public void PlayOnGramaphone(CollectableRelic relic) { }
+    public bool IsValidItemType(ICollectionViewerItem item) => item is CatalogEntry;
+    public void DoNewItemDeposit(string name) { }
+    public bool IsItemNew(ICollectionViewerItem item) => false;
+    public LocalisedString GetHeading() => default;
+    public bool IsActive => true;
+    public bool ShowEmptySlots => true;
+    public CollectionViewBoardItem.NotchTypes NotchType => (CollectionViewBoardItem.NotchTypes)1;
+    public bool CheckIsListActive(ICollectionViewBoardOwner owner, bool check, Action<ICollectionViewerItem> emit)
+    {
+        foreach (var entry in entries) emit?.Invoke(entry);
+        return true;
+    }
+}
+
+internal sealed class CatalogEntry : ICollectionViewerItem
+{
+    private readonly ICollectionViewerItem source;
+    private readonly bool caught;
+    public CatalogEntry(CollectableItemReelbug item)
+    {
+        source = item;
+        caught = source.IsVisibleInCollection() || item.CollectedAmount > 0;
+        IsSeen = true;
+    }
+    public string name => source.name;
+    public bool IsSeen { get; set; }
+    public bool IsSeenOverridden => false;
+    public bool IsSeenOverrideValue { get; set; }
+    public bool CanDeposit => false;
+    public string GetCollectionName() => source.GetCollectionName();
+    public string GetCollectionDesc(bool full) => source.GetCollectionDesc(full);
+    public Sprite GetCollectionIcon() => source.GetCollectionIcon();
+    public bool IsListedInCollection() => source.IsListedInCollection();
+    public bool IsListedInDeskCollection() => source.IsListedInDeskCollection();
+    public bool IsVisibleInCollection() => caught;
+    public bool IsRequiredInCollection() => source.IsRequiredInCollection();
+    public Color HintColor => source.HintColor;
+    public LocalisedString HintDescription => source.HintDescription;
+}

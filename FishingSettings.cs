@@ -8,6 +8,7 @@ namespace SilksongFishing;
 internal sealed class FishingSettings
 {
     internal readonly FishingMode Mode;
+    internal readonly bool LinecasterCatalog;
     internal readonly bool ChangeLureAnywhere;
     internal readonly float BiteWaitMultiplier;
     internal readonly float Start, Difficulty, Rise, Fall, MovementSpeed, BarStart;
@@ -41,6 +42,8 @@ internal sealed class FishingSettings
 
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
+        LinecasterCatalog = file.Bind("Fishing", "LinecasterCatalog", true,
+            "Open the mansion reelbug catalog from the Linecaster with Pause or F6. Requires AssetHelper.").Value;
         ChangeLureAnywhere = file.Bind("Fishing", "ChangeLureAnywhere", true,
             "Switch between unlocked Linecaster lures in the inventory without resting at a bench.").Value;
         BiteWaitMultiplier = Number("Fishing", "BiteWaitMultiplier", 1, 0, 10,

@@ -8,7 +8,8 @@ using TeamCherry.Localization;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.7.0")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.8.0")]
+[BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
@@ -48,6 +49,11 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             Patch(harmony, enterState, nameof(LogFishingState), prefix: true);
         Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
         gameObject.AddComponent<FishingMinigame>().Install(harmony, Logger, settings);
+        if (settings.LinecasterCatalog && BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(Silksong.AssetHelper.AssetHelperPlugin.Id))
+        {
+            try { gameObject.AddComponent<LinecasterCatalog>().Install(harmony, Logger); }
+            catch (Exception ex) { Logger.LogError($"Catalog unavailable: {ex}"); }
+        }
     }
 
     private void Patch(Harmony harmony, MethodInfo target, string callback, bool prefix)

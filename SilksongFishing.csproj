@@ -14,5 +14,15 @@
     <Reference Include="Assembly-CSharp" HintPath="$(SilksongManaged)/Assembly-CSharp.dll" Private="false" />
     <Reference Include="TeamCherry.Localization" HintPath="$(SilksongManaged)/TeamCherry.Localization.dll" Private="false" />
     <Reference Include="UnityEngine.IMGUIModule" HintPath="$(SilksongManaged)/UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="AssetHelper" HintPath="$(BepInExCore)/../plugins/AssetHelper/AssetHelper.dll" Private="false" />
+    <Reference Include="Unity.ResourceManager" HintPath="$(SilksongManaged)/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="Unity.Addressables" HintPath="$(SilksongManaged)/Unity.Addressables.dll" Private="false" />
+    <Reference Include="TeamCherry.NestedFadeGroup" HintPath="$(SilksongManaged)/TeamCherry.NestedFadeGroup.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(SilksongManaged)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(SilksongManaged)/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(SilksongManaged)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(SilksongManaged)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(SilksongManaged)/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(SilksongManaged)/UnityEngine.AnimationModule.dll" Private="false" />
   </ItemGroup>
 </Project>

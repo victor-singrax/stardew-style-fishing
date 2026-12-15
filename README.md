@@ -11,6 +11,14 @@ Launch the mod once, close the game, then edit `BepInEx/config/local.silksongfis
 
 Both modes use the same anonymous marker. The fishing HUD keeps the species hidden until the catch.
 
+## Linecaster catalog
+
+Highlight the Linecaster in the tools inventory and press **Pause** (Start on most controllers) or **F6**. Use the usual navigation controls to browse the mansion's original collection board. Press Back to return to the Linecaster. The shortcut label is in English. The board uses the game's language.
+
+The catalog shows deposited reelbugs and those currently in your inventory. Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Fishing]` to disable the shortcut.
+
+This feature requires [AssetHelper](https://github.com/silksong-modding/Silksong.AssetHelper) and its dependencies (I18N, MonoDetour and the MonoDetour BepInEx 5 adapter). The first launch may take longer while AssetHelper prepares the board from your installed game. The mod does not redistribute the board.
+
 ## Lures and bite timing
 
 Under `[Fishing]`, use `ChangeLureAnywhere = true` to cycle through unlocked lures with the usual inventory action away from a bench. Set it to `false` to restore the bench requirement. This option applies only to the Linecaster lure selector.
@@ -44,7 +52,7 @@ The meter starts at 30% in both modes. The multiplier divides gain and multiplie
 
 ## Build
 
-Use the .NET 10 SDK. Set the paths to your BepInEx core folder and to the game's managed assemblies.
+Use the .NET 10 SDK. Install AssetHelper 1.3.2 with its DLL at `BepInEx/plugins/AssetHelper/AssetHelper.dll` before building. Set the paths to your BepInEx core folder and to the game's managed assemblies.
 
 ```sh
 dotnet build -c Release -p:BepInExCore="/path/to/BepInEx/core" -p:SilksongManaged="/path/to/Hollow Knight Silksong_Data/Managed"
@@ -52,4 +60,4 @@ dotnet build -c Release -p:BepInExCore="/path/to/BepInEx/core" -p:SilksongManage
 
 ## Test
 
-Install [BepInEx for Silksong](https://github.com/silksong-modding/BepInExPack-Silksong), then copy `bin/Release/netstandard2.1/SilksongFishing.dll` to `BepInEx/plugins/SilksongFishing/`. Launch the game through BepInEx, fish with the Linecaster, and check the minigame result. For diagnostics, look for `Silksong Fishing` in `BepInEx/LogOutput.log`.
+Install [BepInEx for Silksong](https://github.com/silksong-modding/BepInExPack-Silksong), then copy `bin/Release/netstandard2.1/SilksongFishing.dll` to `BepInEx/plugins/SilksongFishing/`. Launch the game through BepInEx, fish with the Linecaster, and check the minigame result. To test the catalog, check the shortcut on both an equipped and an unequipped Linecaster, browse a known and an unknown entry, then close and reopen the board. Verify that lure switching still works and Pause behaves normally on other tools. For diagnostics, look for `Silksong Fishing` in `BepInEx/LogOutput.log`.
