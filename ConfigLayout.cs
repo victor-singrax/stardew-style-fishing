@@ -68,15 +68,14 @@ internal static class ConfigLayout
         }
     }
 
-    internal static void RestoreDefaults(ConfigFile config, string section = null)
+    internal static void RestoreDefaults(ConfigFile config)
     {
         bool autoSave = config.SaveOnConfigSet;
         config.SaveOnConfigSet = false;
         try
         {
             foreach (var key in config.Keys.ToArray())
-                if (section == null || key.Section == section)
-                    config[key].BoxedValue = config[key].DefaultValue;
+                config[key].BoxedValue = config[key].DefaultValue;
             Save(config);
         }
         finally { config.SaveOnConfigSet = autoSave; }

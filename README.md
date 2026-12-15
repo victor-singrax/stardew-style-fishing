@@ -11,7 +11,7 @@ Use **Visuals → Color Preview** to compare the common, Lava and Lifeblood HUD 
 
 Under **Advanced → Feedback**, `Rumble` defaults to Original. Pulses replaces continuous rumble with brief cues on bite, catch and escape. Silent mutes rumble during the minigame. Both modes affect the entire gamepad mix during that interval, including ambient rumble, and respect the game's vibration setting. Practice does not trigger pulses.
 
-Use **Advanced → Reset Category** to select and confirm a single section across all saves. Paths are edited only in the config file. Use **Advanced → Restore Defaults** to reset every mod setting across all slots, including custom ratings and paths. Choose Cancel to keep your changes. This does not modify save files. Under Advanced, choose a species range and use left/right to adjust ratings. Text fields require a keyboard and save valid edits when you leave the field.
+Paths are edited only in the config file. Use **Advanced → Restore Defaults** to reset every mod setting across all slots, including custom ratings and paths. Choose Cancel to keep your changes. This does not modify save files. Under Advanced, choose a species range and use left/right to adjust ratings. Text fields require a keyboard and save valid edits when you leave the field.
 
 Practice and diagnostic tracing are off by default. Enable `TraceStates` under Logging to troubleshoot fishing.
 

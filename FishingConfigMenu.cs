@@ -63,10 +63,7 @@ internal static class FishingConfigMenu
         if (title == "Visuals")
             screen.Add(Link("Color Preview", () => PreviewMenu(config)));
         if (title == "Advanced")
-        {
-            screen.Add(Link("Reset Category", () => ResetMenu(config, true)));
-            screen.Add(Link("Restore Defaults", () => ResetMenu(config, false)));
-        }
+            screen.Add(Link("Restore Defaults", () => ResetMenu(config)));
         return screen;
     }
 
@@ -88,32 +85,18 @@ internal static class FishingConfigMenu
         return screen;
     }
 
-    private static SimpleMenuScreen ResetMenu(ConfigFile config, bool bySection)
+    private static SimpleMenuScreen ResetMenu(ConfigFile config)
     {
-        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text(bySection ? "Reset Category" : "Restore Defaults"));
-        ListChoiceModel<string> section = null;
-        if (bySection)
-        {
-            var sections = config.Keys.Select(k => k.Section).Distinct().Where(name => name != "Paths");
-            section = ChoiceModels.ForLocalizedValues(sections.Select(name => (name,
-                LocalizedText.Raw(FishingMenuPortuguese.Text(name == ConfigLayout.Optional ? "Quality of Life" : name)))));
-            section.SetValue(ConfigLayout.Optional);
-            var choice = new ChoiceElement<string>(FishingMenuPortuguese.Text("Category"), section,
-                FishingMenuPortuguese.Text("Reset only this category across all saves."));
-            FitDescription(choice.DescriptionText);
-            screen.Add(choice);
-        }
-        else screen.Add(new TextLabel(FishingMenuPortuguese.Text("Reset all fishing settings for every save?")));
+        var screen = new SimpleMenuScreen(FishingMenuPortuguese.Text("Restore Defaults"));
+        screen.Add(new TextLabel(FishingMenuPortuguese.Text("Reset all fishing settings for every save?")));
         var cancel = new TextButton(FishingMenuPortuguese.Text("Cancel"));
         cancel.OnSubmit += () => MenuScreenNavigation.GoBack(1);
         screen.Add(cancel);
-        var confirm = new TextButton(FishingMenuPortuguese.Text(bySection ? "Confirm Reset" : "Reset All Settings"));
+        var confirm = new TextButton(FishingMenuPortuguese.Text("Reset All Settings"));
         confirm.OnSubmit += () =>
         {
             if (!AtTitle()) return;
-            var selected = section?.GetValue();
-            if (bySection && string.IsNullOrEmpty(selected)) return;
-            ConfigLayout.RestoreDefaults(config, selected);
+            ConfigLayout.RestoreDefaults(config);
             MenuScreenNavigation.GoBack(1);
         };
         screen.Add(confirm);
