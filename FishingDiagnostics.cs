@@ -9,7 +9,7 @@ using TeamCherry.Localization;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.8.5")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.8.6")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
@@ -46,6 +46,9 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             var check = AccessTools.Method(typeof(InventoryItemToolManager), "CanChangeEquips",
                 new[] { typeof(ToolItemType), typeof(InventoryItemToolManager.CanChangeEquipsTypes), typeof(LocalisedString) });
             Patch(harmony, check, nameof(AllowLureSwitch), prefix: true);
+            var setDisplay = AccessTools.Method(typeof(InventoryItemToolManager), "SetDisplay",
+                new[] { typeof(InventoryItemSelectable) });
+            Patch(harmony, setDisplay, nameof(BrightenLurePrompt), prefix: false);
         }
 
         if (settings.Diagnostics)
@@ -85,6 +88,15 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             harmony.Patch(target, postfix: hook);
 
         Logger.LogInfo($"Monitoring {target.DeclaringType?.Name}.{target.Name}.");
+    }
+
+    private static void BrightenLurePrompt(InventoryItemSelectable __0, bool ___showCustomTogglePrompt,
+        TeamCherry.NestedFadeGroup.NestedFadeGroupBase ___customTogglePrompt)
+    {
+        if (___showCustomTogglePrompt && ___customTogglePrompt &&
+            __0 is InventoryItemToolBase tool && tool.ItemData is ToolItem item && item &&
+            item.ToggleBenchMsgOverride.Key == "EQUIP_BENCH_MSG_LURES" && item.CanToggle)
+            ___customTogglePrompt.AlphaSelf = 1f;
     }
 
     private static bool AllowLureSwitch(LocalisedString __2, ref bool __result)

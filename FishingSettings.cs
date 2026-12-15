@@ -49,7 +49,7 @@ internal sealed class FishingSettings
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
         LinecasterCatalog = file.Bind(ConfigLayout.Optional, "LinecasterCatalog", true,
-            "Open the mansion reelbug catalog from the Linecaster with Pause or F6. Requires AssetHelper.").Value;
+            "Highlight the Linecaster tool in the inventory, then press Pause (Start on most controllers) or F6 to open the mansion reelbug catalog. Requires AssetHelper.").Value;
         ChangeLureAnywhere = file.Bind(ConfigLayout.Optional, "ChangeLureAnywhere", true,
             "Switch between unlocked Linecaster lures in the inventory without resting at a bench.").Value;
         BiteWaitMultiplier = Number(ConfigLayout.Optional, "BiteWaitMultiplier", 1, 0, 10,
