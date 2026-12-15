@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 using UnityEngine;
 using System.Globalization;
 
-namespace SilksongFishing;
+namespace StardewStyleFishing;
 
 internal sealed class FishingSettings
 {

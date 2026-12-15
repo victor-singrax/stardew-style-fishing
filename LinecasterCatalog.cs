@@ -9,7 +9,7 @@ using TeamCherry.Localization;
 using TeamCherry.NestedFadeGroup;
 using UnityEngine;
 
-namespace SilksongFishing;
+namespace StardewStyleFishing;
 
 internal sealed class LinecasterCatalog : MonoBehaviour
 {

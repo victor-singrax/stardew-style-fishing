@@ -3,7 +3,7 @@ using System.Linq;
 using BepInEx.Configuration;
 using System.Collections.Generic;
 
-namespace SilksongFishing;
+namespace StardewStyleFishing;
 
 public enum FishingMode
 {

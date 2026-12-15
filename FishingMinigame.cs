@@ -3,11 +3,11 @@ using HarmonyLib;
 using HutongGames.PlayMaker;
 using UnityEngine;
 
-namespace SilksongFishing;
+namespace StardewStyleFishing;
 
 public sealed class FishingMinigame : MonoBehaviour
 {
-    private const string MinigameState = "Silksong Fishing Minigame";
+    private const string MinigameState = "Stardew-Style Fishing Minigame";
     private FishingSettings settings;
     private SpeciesProfile profile;
     private float halfBar;

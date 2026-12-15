@@ -5,7 +5,7 @@ using System.Linq;
 using BepInEx.Configuration;
 using HarmonyLib;
 
-namespace SilksongFishing;
+namespace StardewStyleFishing;
 
 internal static class ConfigLayout
 {

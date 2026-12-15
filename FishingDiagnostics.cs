@@ -1,19 +1,20 @@
 using System;
 using System.Reflection;
 using System.Linq;
+using System.IO;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using TeamCherry.Localization;
 
-namespace SilksongFishing;
+namespace StardewStyleFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.8.6")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.8.7")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
-    private const string PluginId = "local.silksongfishing.diagnostics";
+    private const string PluginId = "StardewStyleFishing";
     private static ManualLogSource log;
     private static Func<ReelbugSource, UnityEngine.GameObject, bool> isNearEdge;
 
@@ -31,6 +32,12 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         Config.SaveOnConfigSet = false;
         try
         {
+            var legacyConfig = Path.Combine(Paths.ConfigPath, "local.silksongfishing.diagnostics.cfg");
+            if (!File.Exists(Config.ConfigFilePath) && File.Exists(legacyConfig))
+            {
+                File.Copy(legacyConfig, Config.ConfigFilePath);
+                Config.Reload();
+            }
             ConfigLayout.MigrateOptionalSettings(Config);
             settings = new FishingSettings(Config);
             SpeciesProfile.Configure(Config, message => Logger.LogWarning(message));
