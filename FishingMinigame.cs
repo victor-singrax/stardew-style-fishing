@@ -189,7 +189,10 @@ public sealed class FishingMinigame : MonoBehaviour
         var dt = Time.deltaTime;
         elapsed += dt;
         var actions = InputActions(manager.inputHandler);
-        var held = actions.Cast.IsPressed || actions.QuickCast.IsPressed;
+        var held = actions.Cast.IsPressed
+            || actions.QuickCast.IsPressed
+            || InControl.InputManager.ActiveDevice.Action1.IsPressed
+            || Input.GetKey(KeyCode.Space);
         bar = Mathf.Clamp(bar + (held ? settings.Rise : -settings.Fall) * dt, halfBar, 1f - halfBar);
         float time = elapsed * settings.MovementSpeed;
         fish = profile?.Position(time) ?? Mathf.Clamp01(0.5f +

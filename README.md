@@ -1,6 +1,6 @@
 # Silksong Fishing
 
-A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug to bite, then press the reel button once to start the minigame. Hold the button to raise the bar and release it to lower it. Keep the reelbug marker inside the bar until the catch meter fills. There is no time limit. The reelbug escapes when the meter empties.
+A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug to bite, then press the reel button once to start the minigame. Once the minigame starts, hold RB or A on an Xbox controller, or F or Space on a default keyboard, to raise the bar. Release all of those buttons to lower it. Holding more than one raises the bar at the same speed. Keep the reelbug marker inside the bar until the catch meter fills. There is no time limit. The reelbug escapes when the meter empties.
 
 ## Fishing modes
 
