@@ -7,7 +7,7 @@ using HutongGames.PlayMaker;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.2.0")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.2.1")]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";
@@ -36,7 +36,7 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
             return;
         }
 
-        var hook = new HarmonyMethod(typeof(FishingDiagnostics), callback);
+        var hook = new HarmonyMethod(typeof(FishingDiagnostics), callback) { priority = Priority.Last };
         if (prefix)
             harmony.Patch(target, prefix: hook);
         else

@@ -13,6 +13,10 @@ public sealed class FishingMinigame : MonoBehaviour
     private static readonly AccessTools.FieldRef<InputHandler, HeroActions> InputActions =
         AccessTools.FieldRefAccess<InputHandler, HeroActions>("inputActions");
 
+    private static readonly System.Action<Fsm, FsmState> SetActiveState =
+        (System.Action<Fsm, FsmState>)AccessTools.PropertySetter(typeof(Fsm), "ActiveState")
+            .CreateDelegate(typeof(System.Action<Fsm, FsmState>));
+
     private ManualLogSource log;
     private Fsm fishing;
     private float elapsed;
@@ -24,30 +28,43 @@ public sealed class FishingMinigame : MonoBehaviour
     {
         log = logger;
         instance = this;
-        var method = AccessTools.Method(typeof(Fsm), "SwitchState", new[] { typeof(FsmState) });
-        harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnSwitchState)));
+        var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
+        harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnEnterState)));
+        logger.LogInfo("Fishing minigame hook installed.");
     }
 
-    private static void OnSwitchState(Fsm __instance, ref FsmState __0)
+    private static void OnEnterState(Fsm __instance, ref FsmState __0)
     {
-        if (__0?.Name != "Attack" || __instance.ActiveStateName != "Try Yank Back" ||
-            __instance.Name != "Control" || !__instance.Owner ||
-            __instance.Owner.name != "Linecaster Lure(Clone)" ||
-            __instance.GetState("Attack Win") == null || __instance.GetState("Hook Fail") == null)
+        if (__0?.Name != "Attack" || __instance.Name != "Control" || !__instance.Owner ||
+            !__instance.Owner.name.StartsWith("Linecaster Lure", System.StringComparison.Ordinal) ||
+            instance.fishing == __instance)
             return;
 
-        // Quest objects can use the same lure but need their original interaction.
+        // The lure also handles snagged quest items. Keep their original interaction.
         var snaggedItem = __instance.Variables.FindFsmBool("Send Snagged Item Events");
-        var hooked = __instance.Variables.FindFsmBool("Reelbug Hooked");
-        if (snaggedItem == null || snaggedItem.Value || hooked == null || !hooked.Value ||
-            !GameManager.SilentInstance || !GameManager.SilentInstance.inputHandler)
-            return;
-
-        __0 = new FsmState(__instance)
+        if (snaggedItem?.Value == true)
         {
-            Name = MinigameState,
-            Actions = System.Array.Empty<FsmStateAction>()
-        };
+            instance.log.LogInfo("Keeping vanilla reeling for a snagged item.");
+            return;
+        }
+
+        if (__instance.GetState("Attack Win") == null || __instance.GetState("Hook Fail") == null)
+        {
+            instance.log.LogWarning("Fishing minigame skipped: missing catch or escape state.");
+            return;
+        }
+
+        var manager = GameManager.SilentInstance;
+        if (!manager || !manager.inputHandler)
+        {
+            instance.log.LogWarning("Fishing minigame skipped: player input unavailable.");
+            return;
+        }
+
+        var minigame = new FsmState(__instance) { Name = MinigameState };
+        minigame.Actions = System.Array.Empty<FsmStateAction>();
+        SetActiveState(__instance, minigame);
+        __0 = minigame;
         instance.StartRound(__instance);
     }
 
