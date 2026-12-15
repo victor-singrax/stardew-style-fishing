@@ -7,7 +7,7 @@ using HutongGames.PlayMaker;
 
 namespace SilksongFishing;
 
-[BepInPlugin(PluginId, "Silksong Fishing", "0.3.0")]
+[BepInPlugin(PluginId, "Silksong Fishing", "0.3.1")]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
     private const string PluginId = "local.silksongfishing.diagnostics";

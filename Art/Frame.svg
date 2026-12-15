@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="160" height="520" viewBox="0 0 160 520">
 <defs>
- <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
- <linearGradient id="ink" x2="1" y2="0">
-  <stop stop-color="#07080f" stop-opacity="0"/><stop offset=".22" stop-color="#07080f" stop-opacity=".94"/><stop offset=".72" stop-color="#06070e" stop-opacity=".96"/><stop offset="1" stop-color="#07080f" stop-opacity="0"/>
- </linearGradient>
  <linearGradient id="channel" x2="0" y2="1">
   <stop stop-color="#161725"/><stop offset=".49" stop-color="#080913"/><stop offset="1" stop-color="#242333"/>
  </linearGradient>
@@ -27,7 +23,6 @@
   <path d="M119 63L122 68L119 73L116 68Z" fill="#12131a"/>
  </g>
 </defs>
-<path filter="url(#shadow)" fill="url(#ink)" d="M0 70Q15 16 70 12Q140 24 160 74V446Q140 496 70 508Q15 504 0 450Z"/>
 <path fill="url(#channel)" stroke="#dcd8ce" stroke-width="1.7" d="M40 81Q40 63 70 66Q100 63 100 81V439Q100 457 70 454Q40 457 40 439Z"/>
 <path d="M35 79Q31 260 35 441M105 79Q109 260 105 441" stroke="#b7b6b8" fill="none" opacity=".75"/>
 <path d="M70 80V440" stroke="#9897ac" stroke-dasharray="2 9" opacity=".48"/>
