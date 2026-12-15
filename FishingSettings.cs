@@ -55,6 +55,8 @@ internal sealed class FishingSettings
     internal readonly bool AllReelbugsInAnyWater;
     internal readonly bool PreferUncaughtReelbugs;
     internal readonly FishingMode Mode;
+    internal readonly BarPhysics Physics;
+    internal readonly float RiseAcceleration, Gravity, MaxRiseSpeed, MaxFallSpeed, BounceStrength;
     internal readonly bool LinecasterCatalog;
     internal readonly bool ChangeLureAnywhere;
     internal readonly float BiteWaitMultiplier;
@@ -114,14 +116,26 @@ internal sealed class FishingSettings
             "Switch between unlocked Linecaster lures in the inventory without resting at a bench.").Value;
         BiteWaitMultiplier = Number(ConfigLayout.Optional, "BiteWaitMultiplier", 1, 0, 10,
             "Scales the initial wait in water. 1 keeps the original timing, 0.5 halves it, 2 doubles it. Nibbles and the hook reaction window keep their original timing.");
+        Physics = file.Bind("Fishing", "BarPhysics", BarPhysics.Inertia,
+            "Inertia adds acceleration and bottom bounce. Classic changes direction instantly.").Value;
         Start = Number("Fishing", "StartingProgress", 30, 1, 99, "Initial catch meter percentage.") / 100;
         Difficulty = Number("Fishing", "DifficultyMultiplier", 1, 0.05f, 10,
             "Gain is divided by this number and loss is multiplied by it. Use 0.75 for easier, 1 for standard, 1.25 for harder.");
         Gain = Number("Fishing", "GainPerSecond", 27, 0.1f, 100, "Base percentage points gained per second.") / 100;
         Loss = Number("Fishing", "LossPerSecond", 17, 0, 100, "Base percentage points lost per second. Zero disables loss.") / 100;
         Window = Number("Fishing", "CatchWindow", 30, 5, 100, "Base window height as a percentage of the track.") / 200;
-        Rise = Number("Fishing", "RiseSpeed", 65, 1, 500, "Track percentage per second while holding the button.") / 100;
-        Fall = Number("Fishing", "FallSpeed", 52, 1, 500, "Track percentage per second while released.") / 100;
+        RiseAcceleration = Number("Fishing", "RiseAcceleration", 340, 10, 2000,
+            "Inertia upward acceleration in track percent per second squared.") / 100;
+        Gravity = Number("Fishing", "Gravity", 320, 10, 2000,
+            "Inertia downward acceleration in track percent per second squared.") / 100;
+        MaxRiseSpeed = Number("Fishing", "MaxRiseSpeed", 125, 1, 500,
+            "Inertia upward speed limit in track percent per second.") / 100;
+        MaxFallSpeed = Number("Fishing", "MaxFallSpeed", 155, 1, 500,
+            "Inertia downward speed limit in track percent per second.") / 100;
+        BounceStrength = Number("Fishing", "BounceStrength", 0.48f, 0, 1,
+            "Fraction of impact speed kept on a bottom bounce. Zero disables bouncing.");
+        Rise = Number("Fishing", "RiseSpeed", 65, 1, 500, "Classic bar speed in track percent per second while holding the button.") / 100;
+        Fall = Number("Fishing", "FallSpeed", 52, 1, 500, "Classic bar speed in track percent per second while released.") / 100;
         BarStart = Number("Fishing", "StartingHeight", 50, 0, 100, "Initial player window center, measured from the bottom.") / 100;
         MovementSpeed = Number("Fishing", "FishSpeed", 1, 0.05f, 5, "Movement speed multiplier for both modes.");
 

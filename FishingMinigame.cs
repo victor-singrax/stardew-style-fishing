@@ -60,6 +60,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private float alignmentLight;
     private float elapsed;
     private float bar;
+    private BarMotion barMotion;
     private float fish;
     private float progress;
 
@@ -326,6 +327,7 @@ public sealed class FishingMinigame : MonoBehaviour
         exitRemaining = 0f;
         alignmentLight = 1f;
         elapsed = 0f;
+        barMotion = default;
         bar = Mathf.Clamp(settings.BarStart, halfBar, 1f - halfBar);
         fish = 0.5f;
         progress = settings.Start;
@@ -467,7 +469,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private void AdvanceRound(float dt, bool held)
     {
         elapsed += dt;
-        bar = Mathf.Clamp(bar + (held ? settings.Rise : -settings.Fall) * dt, halfBar, 1f - halfBar);
+        bar = barMotion.Advance(bar, halfBar, dt, held, settings);
         float time = elapsed * settings.MovementSpeed;
         fish = profile?.Position(time) ?? Mathf.Clamp01(0.5f +
             settings.Amplitude * Mathf.Sin(time * settings.Frequency) +

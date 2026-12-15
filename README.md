@@ -11,6 +11,8 @@ For ModMenu 1.0.0, use UnityHelper 1.2.0 or newer. The package lists UnityHelper
 
 The same settings are available in `BepInEx/config/StardewStyleFishing.cfg`. Edit the file from the title screen and load a save to apply the changes. Set `EnableMinigame = false` under `[Quality of Life and Optional Features]` to use vanilla reeling while keeping the catalog, lure switching and bite wait settings available. The minigame is enabled by default. When enabled, choose a value for `Mode` under `[Fishing]`.
 
+Under **Fishing → Bar Physics**, choose `Inertia` (default) or `Classic`. With inertia, hold to accelerate upward and release to fall. Press just before reaching the bottom to soften the bounce. Practice uses the same physics. In the `[Fishing]` section, tune `RiseAcceleration`, `Gravity`, `MaxRiseSpeed`, `MaxFallSpeed` and `BounceStrength`. Set `BarPhysics = Classic` for instant direction changes with the original `RiseSpeed` and `FallSpeed`.
+
 - `Mode = Species` (default) gives all 60 collectible reelbugs individual movement paths, catch windows and meter rates. Sea Slug drifts slowly, Bone Worm hides low before lunging, and Flit darts near the surface. Junk and unrecognized catches use Classic.
 - `Mode = Classic` restores the shared movement, 30% catch window and meter rates from 0.4.1 for every catch.
 
