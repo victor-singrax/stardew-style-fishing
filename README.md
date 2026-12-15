@@ -8,7 +8,7 @@ A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug 
 2. Download the **StardewStyleFishing** ZIP from [Releases](https://github.com/victor-singrax/stardew-style-fishing/releases/latest) and extract it into the game folder, next to the executable. The DLL should be at `BepInEx/plugins/StardewStyleFishing/StardewStyleFishing.dll`.
 3. Launch the game through BepInEx. The mod creates `BepInEx/config/StardewStyleFishing.cfg` automatically.
 
-For an update, replace the existing DLL with the standalone download and keep your config. Install only one copy. The GitHub source archives are for developers.
+The ZIP includes the DLL. Install only one copy. The GitHub source archives are for developers.
 
 **Optional integrations:** ModMenu adds title-screen settings. AssetHelper adds the Linecaster catalog shortcut. Install their dependencies separately. Neither is bundled in the ZIP. The fishing minigame works without these integrations.
 
