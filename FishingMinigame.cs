@@ -11,6 +11,8 @@ public sealed class FishingMinigame : MonoBehaviour
     private FishingSettings settings;
     private SpeciesProfile profile;
     private (Color Window, Color Track) hudColors;
+    private Reelbug.LureTypes activeLure;
+    private Texture2D halo;
     private float halfBar;
     private float gain;
     private float loss;
@@ -50,6 +52,8 @@ public sealed class FishingMinigame : MonoBehaviour
         areaWindow = CreateWindowMask(windowTexture);
         reelbugTexture = LoadArt("Reelbug");
         glintTexture = LoadArt("Glint");
+        if (settings.LureMeterEffects)
+            halo = CreateHalo();
         instance = this;
         var method = AccessTools.Method(typeof(Fsm), "EnterState", new[] { typeof(FsmState) });
         harmony.Patch(method, prefix: new HarmonyMethod(typeof(FishingMinigame), nameof(OnEnterState)));
@@ -159,6 +163,7 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void StartRound(Fsm fsm)
     {
+        activeLure = (Reelbug.LureTypes)PlayerData.instance.LinecasterToolState;
         hudColors = settings.GetHudColors(selectedLure == fsm.Owner.gameObject ? selectedWater : null);
         selectedWater = null;
         profile = ResolveProfile(fsm);
@@ -277,18 +282,76 @@ public sealed class FishingMinigame : MonoBehaviour
             if (fillHeight > 0f)
             {
                 var tip = bottom - fillHeight;
-                Draw(Texture2D.whiteTexture, new Rect(114, tip, 10, fillHeight), settings.MeterTint,
-                    Mathf.Min(settings.Radius, fillHeight * 0.5f));
-                var glow = Mathf.Clamp01(fillHeight / 10f) * (0.62f + 0.26f * alignmentLight);
-                var size = won ? 1f + settings.WinPulse * pulse : 1f;
+                float radius = Mathf.Min(settings.Radius, fillHeight * 0.5f);
+                float visibility = Mathf.Clamp01(fillHeight / 10f);
+                float glow = visibility * (0.62f + 0.26f * alignmentLight);
+                float size = won ? 1f + settings.WinPulse * pulse : 1f;
+                var glint = settings.GlowTint;
+                var meter = new Rect(114, tip, 10, fillHeight);
+                bool lava = activeLure == Reelbug.LureTypes.Lava;
+                if (settings.LureMeterEffects && (lava || activeLure == Reelbug.LureTypes.Lifeblood))
+                {
+                    var edge = lava ? settings.LavaMeter : settings.LifebloodMeter;
+                    var core = lava ? new Color(1f, 0.81f, 0.18f) : new Color(0.28f, 0.94f, 1f);
+                    float phase = elapsed * (lava ? 4.5f : 2.6f);
+                    float intensity = 0.9f + 0.1f * Mathf.Sin(phase);
+                    var light = edge;
+                    light.a = Mathf.Clamp01(settings.Glow * intensity * visibility);
+                    Draw(halo, new Rect(102, tip - 9, 34, fillHeight + 18), light);
+                    Draw(Texture2D.whiteTexture, meter, edge, radius);
+                    if (fillHeight > 4f)
+                    {
+                        var inner = new Rect(116, tip + 1, 6, fillHeight - 2);
+                        Draw(Texture2D.whiteTexture, inner, Color.Lerp(edge, core, intensity), radius);
+                        // Keep the flowing highlights inside the actual progress level.
+                        for (int i = 0; i < 7; i++)
+                        {
+                            float offset = Mathf.Repeat(elapsed * (lava ? 38f : 54f) + i * 53f, trackLength);
+                            float length = lava ? 14f + 5f * Mathf.Sin(phase + i) : 4f + i % 3;
+                            if (offset + length >= fillHeight - 1f) continue;
+                            float x = 119f + 1.6f * Mathf.Sin(phase + i * 2.4f);
+                            var shine = lava ? new Color(1f, 0.98f, 0.62f) : Color.white;
+                            Draw(halo, new Rect(x - 3, bottom - offset - length, 6, length), shine);
+                        }
+                    }
+                    glint = Color.Lerp(core, Color.white, 0.55f);
+                    Draw(halo, new Rect(99, tip - 20, 40, 40), light);
+                    size *= 1.25f * intensity;
+                }
+                else
+                {
+                    Draw(Texture2D.whiteTexture, meter, settings.MeterTint, radius);
+                }
                 Draw(glintTexture, new Rect(119 - 18 * size, tip - 16 * size, 36 * size, 32 * size),
-                    settings.GlowTint * new Color(1f, 1f, 1f, Mathf.Clamp01(glow * settings.Glow)));
+                    glint * new Color(1f, 1f, 1f, Mathf.Clamp01(glow * settings.Glow)));
             }
         }
         finally
         {
             GUI.color = previous;
         }
+    }
+
+    private static Texture2D CreateHalo()
+    {
+        const int size = 64;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = (x + 0.5f) / size * 2f - 1f;
+                float dy = (y + 0.5f) / size * 2f - 1f;
+                float falloff = Mathf.Max(0f, 1f - dx * dx - dy * dy);
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, falloff * falloff));
+            }
+        }
+        texture.Apply(false, true);
+        return texture;
     }
 
     private static Texture2D CreateWindowMask(Texture2D source)
@@ -336,6 +399,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private void OnDestroy()
     {
         Destroy(glintTexture);
+        if (halo) Destroy(halo);
         Destroy(frameTexture);
         Destroy(windowTexture);
         Destroy(areaWindow);

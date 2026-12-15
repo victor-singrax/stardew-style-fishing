@@ -41,6 +41,8 @@ Contaminated water in the Putrified Ducts uses the Bilewater tint. Pale Lake use
 
 Classic uses `[Colors]` everywhere. Zones without a fishing palette also use these colors. HUD themes work independently of the fishing difficulty mode.
 
+The progress meter follows the equipped lure in both themes. The standard lure uses the classic meter. Lava adds flowing gold streaks and Lifeblood adds rising blue lights. Set `LureMeterEffects = false` under `[HUD]` for a classic meter with every lure. Edit `LavaMeter` and `LifebloodMeter` under `[Colors]` to customize the outer glow.
+
 ## Adjusting difficulty
 
 Close the game before editing the configuration and restart to apply changes. Use a decimal point and omit the multiplier suffix. Existing settings are preserved. To reset an option, remove its line and relaunch.

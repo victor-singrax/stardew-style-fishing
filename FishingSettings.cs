@@ -46,6 +46,8 @@ internal sealed class FishingSettings
         return (WindowTint, Color.clear);
     }
 
+    internal readonly bool LureMeterEffects;
+    internal readonly Color LavaMeter, LifebloodMeter;
     internal readonly bool EnableMinigame;
     internal readonly bool AllReelbugsInAnyWater;
     internal readonly bool PreferUncaughtReelbugs;
@@ -121,6 +123,8 @@ internal sealed class FishingSettings
         Horizontal = Number("HUD", "CenterX", 50, 0, 100, "Track center as a percentage of screen width.") / 100;
         Vertical = Number("HUD", "CenterY", 50, 0, 100, "Track center as a percentage of screen height.") / 100;
         IconScale = Number("HUD", "IconScale", 1, 0.4f, 1.25f, "Reelbug marker scale.");
+        LureMeterEffects = file.Bind("HUD", "LureMeterEffects", true,
+            "Animate the progress meter for Lava and Lifeblood lures in both HUD themes. Disable to use the classic meter for every lure.").Value;
         Glow = Number("HUD", "Glow", 1, 0, 2, "Meter tip brightness. Zero hides the glint.");
         Radius = Number("HUD", "CornerRadius", 2, 0, 5, "Meter corner radius in reference pixels.");
         Opacity = Number("HUD", "Opacity", 1, 0.1f, 1, "Overall HUD opacity.");
@@ -139,6 +143,8 @@ internal sealed class FishingSettings
         MarkerTint = Tint("Marker", "FFFFFF");
         WindowTint = Tint("Window", "FFFFFF");
         DimTint = Tint("Inactive", "C7C4E8");
+        LavaMeter = Tint("LavaMeter", "FF450B");
+        LifebloodMeter = Tint("LifebloodMeter", "087AFF");
         MeterTint = Tint("Meter", "FFF2D1");
         GlowTint = Tint("Glint", "FFFFFF");
 
