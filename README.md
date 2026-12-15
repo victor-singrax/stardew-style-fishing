@@ -35,7 +35,7 @@ Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true`
 
 ## HUD themes
 
-Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area colors the track, catch window, frame, meter and glint from the current fishing zone. Fishing zones have editable six-digit RGB values under `[Area Colors]`. The fish marker uses its own color. Global catches use the fishing location, keeping the species a surprise.
+Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area colors the track and catch window from the current fishing zone. Fishing zones have editable six-digit RGB values under `[Area Colors]`. The fish marker uses its own color. Global catches use the fishing location, keeping the species a surprise.
 
 Classic uses `[Colors]` everywhere. Zones without a fishing palette also use these colors. HUD themes work independently of the fishing difficulty mode.
 
