@@ -24,6 +24,28 @@ internal static class ConfigLayout
         if (pending == null)
             return;
 
+        // Let older installations pick up the new palette once, preserving custom tints.
+        if (File.Exists(config.ConfigFilePath) &&
+            File.ReadLines(config.ConfigFilePath).FirstOrDefault() is string header &&
+            System.Text.RegularExpressions.Regex.IsMatch(header, @"Stardew-Style Fishing v0\.9\.[0-4]$"))
+        {
+            void ResetDefault(string name, string previous)
+            {
+                var key = new ConfigDefinition("Area Colors", name);
+                if (pending.TryGetValue(key, out var value) && value == previous)
+                    pending.Remove(key);
+            }
+            ResetDefault("Path Of Bone", "F5D6AA");
+            ResetDefault("Wilds", "F6AC83");
+            ResetDefault("Docks", "89C4DD");
+            ResetDefault("Understore", "FFA47E");
+            ResetDefault("Greymoor", "B3C8FA");
+            ResetDefault("City Of Song", "FFDA83");
+            ResetDefault("Hang", "EDC28C");
+            ResetDefault("Dustpens", "E5B08B");
+            ResetDefault("Weaver Shrine", "E1AFFA");
+        }
+
         foreach (string key in new[] { "AllReelbugsInAnyWater", "EnableMinigame",
             "LinecasterCatalog", "ChangeLureAnywhere", "BiteWaitMultiplier" })
         {

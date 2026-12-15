@@ -15,6 +15,7 @@ public sealed class FishingMinigame : MonoBehaviour
     private float gain;
     private float loss;
     private GameObject selectedLure;
+    private ReelbugGroup selectedWater;
     private Reelbug selectedReelbug;
     private static FishingMinigame instance;
     private static readonly AccessTools.FieldRef<InputHandler, HeroActions> InputActions =
@@ -124,11 +125,12 @@ public sealed class FishingMinigame : MonoBehaviour
             log.LogInfo($"Linecaster wait adjusted from {original:F2}s to {wait.Value:F2}s.");
     }
 
-    internal static void RememberSelection(GameObject lure, Reelbug candidate)
+    internal static void RememberSelection(GameObject lure, Reelbug candidate, ReelbugGroup water)
     {
         if (!instance)
             return;
         instance.selectedLure = lure;
+        instance.selectedWater = water;
         instance.selectedReelbug = candidate;
     }
 
@@ -157,7 +159,8 @@ public sealed class FishingMinigame : MonoBehaviour
 
     private void StartRound(Fsm fsm)
     {
-        hudColors = settings.GetHudColors();
+        hudColors = settings.GetHudColors(selectedLure == fsm.Owner.gameObject ? selectedWater : null);
+        selectedWater = null;
         profile = ResolveProfile(fsm);
         (halfBar, gain, loss) = settings.Rates(profile);
         fishing = fsm;

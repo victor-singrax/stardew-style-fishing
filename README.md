@@ -37,6 +37,8 @@ Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true`
 
 Set `Theme = Area` (default) or `Theme = Classic` under `[HUD]`. Area colors the track and catch window from the current fishing zone. Fishing zones have editable six-digit RGB values under `[Area Colors]`. The fish marker uses its own color. Global catches use the fishing location, keeping the species a surprise.
 
+Contaminated water in the Putrified Ducts uses the Bilewater tint. Pale Lake uses the Aqueduct tint. Pharloom Bay, Bay Fort and Undersea use the classic HUD, while the Drowned Depths use Kelp Forest.
+
 Classic uses `[Colors]` everywhere. Zones without a fishing palette also use these colors. HUD themes work independently of the fishing difficulty mode.
 
 ## Adjusting difficulty

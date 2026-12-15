@@ -12,7 +12,7 @@ using TeamCherry.Localization;
 
 namespace StardewStyleFishing;
 
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.4")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "0.9.5")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
@@ -216,8 +216,8 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         return uncaughtWeights ?? weights;
     }
 
-    private static void TrackCandidate(UnityEngine.GameObject __0, object __result)
+    private static void TrackCandidate(UnityEngine.GameObject __0, object __result, ReelbugGroup ___reelbugGroup)
     {
-        FishingMinigame.RememberSelection(__0, __result as Reelbug);
+        FishingMinigame.RememberSelection(__0, __result as Reelbug, ___reelbugGroup);
     }
 }

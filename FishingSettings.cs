@@ -18,12 +18,23 @@ internal sealed class FishingSettings
     private readonly HudTheme theme;
     private readonly Dictionary<MapZone, Color> areaColors = new();
 
-    internal (Color Window, Color Track) GetHudColors()
+    internal (Color Window, Color Track) GetHudColors(ReelbugGroup water)
     {
         if (theme == HudTheme.Area)
         {
             var manager = GameManager.SilentInstance;
-            if (manager && manager.gameMap && areaColors.TryGetValue(manager.gameMap.GetCurrentMapZone(), out var accent))
+            if (!manager || !manager.gameMap)
+                return (WindowTint, Color.clear);
+
+            var zone = manager.gameMap.GetCurrentMapZone();
+            if (zone == MapZone.AQUEDUCT)
+            {
+                if (!water)
+                    water = GlobalSettings.Reelbugs.GetGroupForMapZone(zone);
+                if (water && water.name.StartsWith("Swamp", StringComparison.OrdinalIgnoreCase))
+                    zone = MapZone.SWAMP;
+            }
+            if (areaColors.TryGetValue(zone, out var accent))
             {
                 Color.RGBToHSV(accent, out var hue, out var saturation, out var value);
                 var pigment = Color.HSVToRGB(hue, Mathf.Min(1f, saturation * 1.85f), value);
@@ -131,28 +142,25 @@ internal sealed class FishingSettings
         MeterTint = Tint("Meter", "FFF2D1");
         GlowTint = Tint("Glint", "FFFFFF");
 
-        areaColors[MapZone.PATH_OF_BONE] = Tint("Path Of Bone", "F5D6AA", "Area Colors");
-        areaColors[MapZone.GREYMOOR] = Tint("Greymoor", "B3C8FA", "Area Colors");
+        areaColors[MapZone.PATH_OF_BONE] = Tint("Path Of Bone", "FF674D", "Area Colors");
+        areaColors[MapZone.GREYMOOR] = Tint("Greymoor", "A3ADB6", "Area Colors");
         areaColors[MapZone.SHELLWOOD_THICKET] = Tint("Shellwood Thicket", "B1E896", "Area Colors");
-        areaColors[MapZone.CITY_OF_SONG] = Tint("City Of Song", "FFDA83", "Area Colors");
+        areaColors[MapZone.CITY_OF_SONG] = Tint("City Of Song", "FFDE42", "Area Colors");
         areaColors[MapZone.THE_SLAB] = Tint("The Slab", "A5D3E6", "Area Colors");
-        areaColors[MapZone.DUSTPENS] = Tint("Dustpens", "E5B08B", "Area Colors");
+        areaColors[MapZone.DUSTPENS] = Tint("Dustpens", "D4E479", "Area Colors");
         areaColors[MapZone.MOSS_CAVE] = Tint("Moss Cave", "8DE4AA", "Area Colors");
-        areaColors[MapZone.PHARLOOM_BAY] = Tint("Pharloom Bay", "75DAFA", "Area Colors");
-        areaColors[MapZone.DOCKS] = Tint("Docks", "89C4DD", "Area Colors");
-        areaColors[MapZone.WILDS] = Tint("Wilds", "F6AC83", "Area Colors");
-        areaColors[MapZone.WEAVER_SHRINE] = Tint("Weaver Shrine", "E1AFFA", "Area Colors");
-        areaColors[MapZone.UNDERSTORE] = Tint("Understore", "FFA47E", "Area Colors");
+        areaColors[MapZone.DOCKS] = Tint("Docks", "FF3929", "Area Colors");
+        areaColors[MapZone.WILDS] = Tint("Wilds", "FF674D", "Area Colors");
+        areaColors[MapZone.WEAVER_SHRINE] = Tint("Weaver Shrine", "8DE4AA", "Area Colors");
+        areaColors[MapZone.UNDERSTORE] = Tint("Understore", "FF5135", "Area Colors");
         areaColors[MapZone.PEAK] = Tint("Peak", "BCEDFF", "Area Colors");
-        areaColors[MapZone.HANG] = Tint("Hang", "EDC28C", "Area Colors");
+        areaColors[MapZone.HANG] = Tint("Hang", "FFDE42", "Area Colors");
         areaColors[MapZone.ARBORIUM] = Tint("Arborium", "CEE790", "Area Colors");
         areaColors[MapZone.CRAWLSPACE] = Tint("Crawlspace", "B9C78C", "Area Colors");
         areaColors[MapZone.WISP] = Tint("Wisp", "CCA1FF", "Area Colors");
         areaColors[MapZone.SWAMP] = Tint("Swamp", "D4E479", "Area Colors");
         areaColors[MapZone.AQUEDUCT] = Tint("Aqueduct", "8EE4DA", "Area Colors");
         areaColors[MapZone.KELP_FOREST] = Tint("Kelp Forest", "5BE6BF", "Area Colors");
-        areaColors[MapZone.BAY_FORT] = Tint("Bay Fort", "9EC2FE", "Area Colors");
-        areaColors[MapZone.UNDERSEA] = Tint("Undersea", "779EFF", "Area Colors");
         Diagnostics = file.Bind("Logging", "TraceStates", true, "Log fishing state changes for troubleshooting.").Value;
     }
 
