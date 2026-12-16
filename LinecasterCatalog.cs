@@ -18,6 +18,11 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         AccessTools.FieldRefAccess<InputHandler, HeroActions>("inputActions");
     // Unity scans field types even when this component is never installed.
     private object asset;
+    private FishingHelperGuide guide;
+    private string Shortcut => guide == null ? "Pause/F6" :
+        guide.Key == KeyCode.None ? "Pause" : $"Pause/{guide.Key}";
+    private static object MansionAsset() =>
+        ManagedAsset<GameObject>.FromSceneAsset("Bay_Mansion_Interior", "Collection View Board");
     private ManualLogSource log;
     private InventoryItemToolManager tools;
     private InventoryPane pane;
@@ -37,10 +42,11 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     private readonly List<Renderer> hidden = new();
     private readonly List<Canvas> canvases = new();
 
-    internal void Install(Harmony harmony, ManualLogSource logger)
+    internal void Install(Harmony harmony, ManualLogSource logger, FishingHelperGuide helper)
     {
         log = logger;
-        asset = ManagedAsset<GameObject>.FromSceneAsset("Bay_Mansion_Interior", "Collection View Board");
+        guide = helper;
+        if (guide == null) asset = MansionAsset();
         harmony.Patch(AccessTools.Method(typeof(InventoryItemToolManager), "SetDisplay", new[] { typeof(InventoryItemSelectable) }),
             postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(Display)));
         harmony.Patch(AccessTools.Method(typeof(InventoryPaneInput), "Update"),
@@ -86,7 +92,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
                 if (useLabel)
                 {
                     originalUse = useLabel.text;
-                    combinedUse = originalUse + "    ·    Catalog [Pause/F6]";
+                    combinedUse = originalUse + $"    ·    Catalog [{Shortcut}]";
                     useLabel.text = combinedUse;
                     show = false;
                 }
@@ -106,7 +112,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             for (var child = text.transform; child != clone.transform; child = child.parent)
                 foreach (Transform sibling in child.parent)
                     if (sibling != child) sibling.gameObject.SetActive(false);
-            text.text = "Reelbug Catalog  [Pause / F6]";
+            text.text = $"Reelbug Catalog  [{Shortcut}]";
             clone.AlphaSelf = 1f;
         }
         if (prompt) prompt.SetActive(show);
@@ -118,10 +124,10 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     private static bool Pressed()
     {
         var gm = GameManager.SilentInstance;
-        return Input.GetKeyDown(KeyCode.F6) || (gm && gm.inputHandler && Actions(gm.inputHandler).Pause.WasPressed);
+        return Input.GetKeyDown(instance.guide?.Key ?? KeyCode.F6) || (gm && gm.inputHandler && Actions(gm.inputHandler).Pause.WasPressed);
     }
 
-    private static bool AllowShortcut() => !instance || !FishingDiagnostics.CatalogEnabled || !(instance.busy ||
+    private static bool AllowShortcut() => !instance || !FishingDiagnostics.CatalogEnabled || !(instance.busy || instance.guide?.Visible == true ||
         instance.closedFrame == Time.frameCount || (instance.Selected && Pressed()));
 
     private static bool AllowPause(ref bool __result)
@@ -189,6 +195,23 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     private void Update()
     {
         if (instance != this || !FishingDiagnostics.CatalogEnabled) return;
+        if (guide != null)
+        {
+            // Fishing Helper handles its own key in LateUpdate, even outside the inventory.
+            // Leave that path alone to avoid toggling twice on the same frame.
+            if (Input.GetKeyDown(guide.Key) || (!guide.Visible && !Selected)) return;
+            var gm = GameManager.SilentInstance;
+            if (!gm || !gm.inputHandler) return;
+            var actions = Actions(gm.inputHandler);
+            bool cancel = guide.Visible && actions.MenuCancel.WasPressed;
+            if (cancel || actions.Pause.WasPressed)
+            {
+                closedFrame = Time.frameCount;
+                try { guide.Toggle(cancel); }
+                catch (Exception ex) { log.LogError(ex); }
+            }
+            return;
+        }
         if (!busy)
         {
             if (closedFrame != Time.frameCount && Selected && Pressed()) StartCoroutine(Open());
@@ -254,6 +277,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         busy = false;
     }
 
+    private void OnDestroy() => guide?.Restore();
     private void OnDisable() { if (busy) Restore(); }
 }
 
