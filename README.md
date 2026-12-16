@@ -8,7 +8,7 @@ A fishing mod for Hollow Knight: Silksong – Sea of Sorrow. Wait for a reelbug 
 2. Download the **StardewStyleFishing** ZIP from [Releases](https://github.com/victor-singrax/stardew-style-fishing/releases/latest) and extract it into the game folder, next to the executable. The DLL should be at `BepInEx/plugins/StardewStyleFishing/StardewStyleFishing.dll`.
 3. Launch the game through BepInEx. The mod creates `BepInEx/config/StardewStyleFishing.cfg` automatically.
 
-The ZIP includes the DLL. Install only one copy. The GitHub source archives are for developers.
+The ZIP includes the core plugin and a separate settings plugin, `StardewStyleFishing.ModMenu.dll`. Install both in the same folder if you use ModMenu. Without ModMenu, you can omit the settings DLL. If it is present, BepInEx logs a missing dependency for Stardew-Style Fishing Settings and skips that plugin. The core still runs. Install only one copy of each DLL. The GitHub source archives are for developers.
 
 **Optional integrations:** ModMenu adds title-screen settings. AssetHelper adds the Linecaster catalog shortcut. Install their dependencies separately. Neither is bundled in the ZIP. The fishing minigame works without these integrations.
 
@@ -114,14 +114,14 @@ Press **R** to start or retry. Hold Space, F, RB or A to raise the bar. Each res
 
 ## Build
 
-Use the .NET 10 SDK. Provide AssetHelper 1.3.2 and ModMenu 1.0.0 as build references. Both are optional at runtime. The build embeds the menu adapter in the main DLL. Distribute only `StardewStyleFishing.dll`. Set the paths to your BepInEx core folder and to the game's managed assemblies.
+Use the .NET 10 SDK. Provide AssetHelper 1.3.2 and ModMenu 1.0.0 as build references. Both are optional at runtime. Build the menu project to produce both DLLs. Set the paths to your BepInEx core folder and to the game's managed assemblies.
 
 ```sh
-dotnet build -c Release -p:AssetHelperAssembly="/path/to/AssetHelper.dll" -p:ModMenuAssembly="/path/to/Silksong.ModMenu.dll" -p:BepInExCore="/path/to/BepInEx/core" -p:SilksongManaged="/path/to/Hollow Knight Silksong_Data/Managed"
+dotnet build Menu/FishingMenu.csproj -c Release -p:AssetHelperAssembly="/path/to/AssetHelper.dll" -p:ModMenuAssembly="/path/to/Silksong.ModMenu.dll" -p:BepInExCore="/path/to/BepInEx/core" -p:SilksongManaged="/path/to/Hollow Knight Silksong_Data/Managed"
 ```
 
 ## Test
 
 Check the title screen with neither optional plugin, each plugin separately, and both together. Confirm that Play and Options appear and that the log has no type loading errors.
 
-Install [BepInEx for Silksong](https://github.com/silksong-modding/BepInExPack-Silksong), then copy `bin/Release/netstandard2.1/StardewStyleFishing.dll` to `BepInEx/plugins/StardewStyleFishing/`. Launch the game through BepInEx, fish with the Linecaster, and check the minigame result. To test the catalog, check the shortcut on both an equipped and an unequipped Linecaster, browse a known and an unknown entry, then close and reopen the board. Verify that lure switching still works and Pause behaves normally on other tools. For diagnostics, look for `Stardew-Style Fishing` in `BepInEx/LogOutput.log`.
+Install [BepInEx for Silksong](https://github.com/silksong-modding/BepInExPack-Silksong), then copy both StardewStyleFishing DLLs from `Menu/bin/Release/netstandard2.1/` to `BepInEx/plugins/StardewStyleFishing/`. Launch the game through BepInEx, fish with the Linecaster, and check the minigame result. To test the catalog, check the shortcut on both an equipped and an unequipped Linecaster, browse a known and an unknown entry, then close and reopen the board. Verify that lure switching still works and Pause behaves normally on other tools. For diagnostics, look for `Stardew-Style Fishing` in `BepInEx/LogOutput.log`.

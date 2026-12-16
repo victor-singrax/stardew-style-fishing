@@ -2,11 +2,12 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>StardewStyleFishing.Menu</AssemblyName>
+    <AssemblyName>StardewStyleFishing.ModMenu</AssemblyName>
+    <Version>1.0.2</Version>
   </PropertyGroup>
   <Import Project="../GameReferences.props" />
   <ItemGroup>
     <Reference Include="Silksong.ModMenu" HintPath="$(ModMenuAssembly)" Private="false" />
-    <Compile Include="../FishingMenuPortuguese.cs;../ConfigLayout.cs" />
+    <ProjectReference Include="../StardewStyleFishing.csproj" />
   </ItemGroup>
 </Project>
