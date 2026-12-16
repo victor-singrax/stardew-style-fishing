@@ -10,16 +10,15 @@ using Silksong.ModMenu.Screens;
 
 namespace StardewStyleFishing;
 
-internal sealed class ModMenuIgnoreAttribute : Attribute { }
-
 internal static class FishingConfigMenu
 {
-    internal const string PluginId = "org.silksong-modding.modmenu";
+    private static Action<ConfigFile, string> preview;
     private const string Title = "Stardew-Style Fishing";
     private const int PageSize = 6;
 
-    internal static void Register(ConfigFile config)
+    public static void Register(ConfigFile config, Action<ConfigFile, string> showPreview)
     {
+        preview = showPreview;
         Registry.AddModMenu(Title, () =>
         {
             SimpleMenuScreen root = null;
@@ -79,9 +78,9 @@ internal static class FishingConfigMenu
             FishingMenuPortuguese.Text("Common, Lava and Lifeblood lures from left to right."));
         FitDescription(choice.DescriptionText);
         screen.Add(choice);
-        screen.OnShow += _ => FishingMinigame.PreviewArea(config, model.GetValue());
-        screen.OnHide += _ => FishingMinigame.PreviewArea(null, "");
-        model.OnValueChanged += key => FishingMinigame.PreviewArea(config, key);
+        screen.OnShow += _ => preview(config, model.GetValue());
+        screen.OnHide += _ => preview(null, "");
+        model.OnValueChanged += key => preview(config, key);
         return screen;
     }
 

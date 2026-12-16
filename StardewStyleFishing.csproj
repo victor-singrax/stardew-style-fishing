@@ -1,31 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <LangVersion>latest</LangVersion>
+    <AssetHelperAssembly Condition="'$(AssetHelperAssembly)' == ''">$(BepInExCore)/../plugins/AssetHelper/AssetHelper.dll</AssetHelperAssembly>
   </PropertyGroup>
+  <Import Project="GameReferences.props" />
   <ItemGroup>
-    <Reference Include="UnityEngine.AudioModule" HintPath="$(SilksongManaged)/UnityEngine.AudioModule.dll" Private="false" />
     <EmbeddedResource Include="Art/*.png" LogicalName="Art.%(Filename).png" />
-    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(SilksongManaged)/UnityEngine.ImageConversionModule.dll" Private="false" />
-    <Reference Include="BepInEx" HintPath="$(BepInExCore)/BepInEx.dll" Private="false" />
-    <Reference Include="Silksong.ModMenu" HintPath="$(ModMenuAssembly)" Private="false" />
-    <Reference Include="0Harmony" HintPath="$(BepInExCore)/0Harmony.dll" Private="false" />
-    <Reference Include="UnityEngine.CoreModule" HintPath="$(SilksongManaged)/UnityEngine.CoreModule.dll" Private="false" />
-    <Reference Include="UnityEngine" HintPath="$(SilksongManaged)/UnityEngine.dll" Private="false" />
-    <Reference Include="PlayMaker" HintPath="$(SilksongManaged)/PlayMaker.dll" Private="false" />
-    <Reference Include="Assembly-CSharp" HintPath="$(SilksongManaged)/Assembly-CSharp.dll" Private="false" />
-    <Reference Include="TeamCherry.Localization" HintPath="$(SilksongManaged)/TeamCherry.Localization.dll" Private="false" />
-    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(SilksongManaged)/UnityEngine.IMGUIModule.dll" Private="false" />
-    <Reference Include="AssetHelper" HintPath="$(BepInExCore)/../plugins/AssetHelper/AssetHelper.dll" Private="false" />
-    <Reference Include="Unity.ResourceManager" HintPath="$(SilksongManaged)/Unity.ResourceManager.dll" Private="false" />
-    <Reference Include="Unity.Addressables" HintPath="$(SilksongManaged)/Unity.Addressables.dll" Private="false" />
-    <Reference Include="TeamCherry.NestedFadeGroup" HintPath="$(SilksongManaged)/TeamCherry.NestedFadeGroup.dll" Private="false" />
-    <Reference Include="UnityEngine.UI" HintPath="$(SilksongManaged)/UnityEngine.UI.dll" Private="false" />
-    <Reference Include="UnityEngine.UIModule" HintPath="$(SilksongManaged)/UnityEngine.UIModule.dll" Private="false" />
-    <Reference Include="Unity.TextMeshPro" HintPath="$(SilksongManaged)/Unity.TextMeshPro.dll" Private="false" />
-    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(SilksongManaged)/UnityEngine.TextRenderingModule.dll" Private="false" />
-    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(SilksongManaged)/UnityEngine.InputLegacyModule.dll" Private="false" />
-    <Reference Include="UnityEngine.AnimationModule" HintPath="$(SilksongManaged)/UnityEngine.AnimationModule.dll" Private="false" />
+    <Compile Remove="Menu/**/*.cs" />
+    <ProjectReference Include="Menu/FishingMenu.csproj" ReferenceOutputAssembly="false"
+                      OutputItemType="EmbeddedResource" LogicalName="FishingMenu.dll" />
+    <Reference Include="AssetHelper" HintPath="$(AssetHelperAssembly)" Private="false" />
   </ItemGroup>
 </Project>

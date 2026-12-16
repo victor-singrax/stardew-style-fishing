@@ -16,7 +16,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     private static LinecasterCatalog instance;
     private static readonly AccessTools.FieldRef<InputHandler, HeroActions> Actions =
         AccessTools.FieldRefAccess<InputHandler, HeroActions>("inputActions");
-    private ManagedAsset<GameObject> asset;
+    // Unity scans field types even when this component is never installed.
+    private object asset;
     private ManualLogSource log;
     private InventoryItemToolManager tools;
     private InventoryPane pane;
@@ -204,7 +205,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         bool opened = false;
         try
         {
-            var handle = asset.Load();
+            var handle = ((ManagedAsset<GameObject>)asset).Load();
             yield return handle;
             if (handle.OperationException != null || !handle.Result)
                 throw new InvalidOperationException("Could not load the mansion board.", handle.OperationException);

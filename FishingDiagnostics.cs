@@ -5,6 +5,7 @@ using System.IO;
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using HutongGames.PlayMaker;
@@ -12,9 +13,29 @@ using TeamCherry.Localization;
 
 namespace StardewStyleFishing;
 
+internal sealed class ModMenuIgnoreAttribute : Attribute { }
+
+// Keep ModMenu types (including compiler-generated delegate caches) out of
+// the assembly scanned by Unity when the optional plugin is absent.
+internal static class FishingConfigMenu
+{
+    internal const string PluginId = "org.silksong-modding.modmenu";
+
+    internal static void Register(ConfigFile config)
+    {
+        using var stream = typeof(FishingConfigMenu).Assembly.GetManifestResourceStream("FishingMenu.dll");
+        using var bytes = new MemoryStream();
+        stream.CopyTo(bytes);
+        var menu = Assembly.Load(bytes.ToArray()).GetType("StardewStyleFishing.FishingConfigMenu", true);
+        menu.GetMethod("Register").Invoke(null, new object[] {
+            config, (Action<ConfigFile, string>)FishingMinigame.PreviewArea
+        });
+    }
+}
+
 [ModMenuIgnore]
 [BepInDependency(FishingConfigMenu.PluginId, BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "1.0.0")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "1.0.1")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
@@ -41,8 +62,12 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         ReadSettings(false);
         if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(FishingConfigMenu.PluginId))
         {
-            FishingConfigMenu.Register(Config);
-            if (DiagnosticsEnabled) Logger.LogInfo("Registered title-screen fishing settings with ModMenu.");
+            try
+            {
+                FishingConfigMenu.Register(Config);
+                if (DiagnosticsEnabled) Logger.LogInfo("Registered title-screen fishing settings with ModMenu.");
+            }
+            catch (Exception ex) { Logger.LogWarning($"Settings menu unavailable: {ex}"); }
         }
         foreach (var method in AccessTools.GetDeclaredMethods(typeof(GameManager))
             .Where(method => method.Name == "LoadGameFromUI" || method.Name == "StartNewGame"))
