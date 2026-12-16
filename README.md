@@ -40,7 +40,11 @@ Both modes use an anonymous marker. The fishing HUD keeps the species hidden unt
 
 Highlight the Linecaster in the tools inventory and press **Pause** (Start on most controllers) or **F6**. Use the usual navigation controls to browse the mansion's original collection board. Press Back to return to the Linecaster. The shortcut label is in English. The board uses the game's language.
 
-The catalog shows deposited reelbugs and those currently in your inventory. Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Quality of Life and Optional Features]` to disable the shortcut.
+The catalog shows deposited reelbugs and those currently in your inventory. Select an empty slot and press Confirm to reveal all uncaught species, or toggle the reveal with Menu Extra (X on Xbox) or F7. Uncaught species keep their rings, appear dimmed, and show a status label. Closing the board resets the reveal.
+
+The description lists the species’ usual fishing destinations in the game language. Sub-pools in the same area are grouped together. These are base-game locations even when the global fishing pool is enabled.
+
+Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Quality of Life and Optional Features]` to disable the shortcut.
 
 This feature requires [AssetHelper](https://github.com/silksong-modding/Silksong.AssetHelper) and its dependencies (I18N, MonoDetour and the MonoDetour BepInEx 5 adapter). The first launch may take longer while AssetHelper prepares the board from your installed game. The mod does not redistribute the board.
 

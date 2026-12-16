@@ -31,6 +31,9 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     private static readonly System.Reflection.MethodInfo Close =
         AccessTools.Method(typeof(CollectionViewBoard), "CloseBoard");
     private CollectionViewBoard board;
+    private CatalogOwner catalog;
+    private static readonly System.Reflection.MethodInfo RefreshSelection =
+        AccessTools.Method(typeof(CollectionViewBoard), "SetDisplay", new[] { typeof(InventoryItemSelectable) });
     private GameObject root;
     private bool busy;
     private int closedFrame = -1;
@@ -52,6 +55,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         foreach (var method in new[] { "OpenAnimation", "CloseAnimation" })
             harmony.Patch(AccessTools.Method(typeof(InventoryPaneStandalone), method),
                 postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(UseMenuClock)));
+        harmony.Patch(RefreshSelection, postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(ShowRevealHint)));
         instance = this;
         if (FishingDiagnostics.DiagnosticsEnabled) log.LogInfo("Linecaster catalog enabled.");
     }
@@ -150,6 +154,32 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         }
     }
 
+    private static void ShowRevealHint(CollectionViewBoard __instance, InventoryItemSelectable __0)
+    {
+        if (!instance || instance.board != __instance || __0 is not CollectionViewBoardItem cell ||
+            cell.Item is not CatalogEntry entry || entry.IsVisibleInCollection()) return;
+        var text = Traverse.Create(__instance).Field("descriptionText").GetValue<TMProOld.TextMeshPro>();
+        if (!text) return;
+        string hint = entry.HintDescription.IsEmpty ? "" : (string)entry.HintDescription;
+        text.text = hint + (string.IsNullOrEmpty(hint) ? "" : "\n\n") + CatalogOwner.RevealHint(false);
+    }
+
+    private void ToggleMissing()
+    {
+        // Keep the original cells, selection, scroll position and empty rings.
+        catalog.Revealed = !catalog.Revealed;
+        foreach (var cell in board.GetComponentsInChildren<CollectionViewBoardItem>(true))
+        {
+            if (cell.Item is not CatalogEntry entry || entry.Caught) continue;
+            var icon = Traverse.Create(cell).Field("itemIcon").GetValue<NestedFadeGroupSpriteRenderer>();
+            if (!icon) continue;
+            if (catalog.Revealed) icon.Sprite = entry.GetCollectionIcon();
+            icon.AlphaSelf = catalog.Revealed ? 0.58f : 0f;
+        }
+        if (board.CurrentSelected)
+            RefreshSelection.Invoke(board, new object[] { board.CurrentSelected });
+    }
+
     private void Navigate()
     {
         var actions = Actions(GameManager.SilentInstance.inputHandler);
@@ -168,6 +198,13 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             var cursor = root.GetComponentInChildren<InventoryCursor>(true);
             if (cursor) cursor.Activate();
             if (FishingDiagnostics.DiagnosticsEnabled) log.LogDebug("Restored catalog focus after the opening transition.");
+        }
+        bool revealSelected = actions.MenuSubmit.WasPressed && board.CurrentSelected is CollectionViewBoardItem cell &&
+            cell.Item is CatalogEntry entry && !entry.IsVisibleInCollection();
+        if (catalog.HasMissing && (revealSelected || actions.MenuExtra.WasPressed || Input.GetKeyDown(KeyCode.F7)))
+        {
+            ToggleMissing();
+            return;
         }
         if (actions.MenuSubmit.WasPressed) board.SubmitButtonSelected();
         if (actions.MenuSubmit.WasReleased) board.SubmitButtonReleaseSelected();
@@ -216,7 +253,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             // The standalone pane deactivates itself in Start before its first PaneStart.
             yield return null;
             board = root.GetComponent<CollectionViewBoard>();
-            var owner = new CatalogOwner();
+            var owner = catalog = new CatalogOwner();
             board.UpdateList(owner);
             board.BoardClosed += Restore;
             foreach (var renderer in tools.GetComponentsInChildren<Renderer>(true))
@@ -244,6 +281,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         if (root) Destroy(root);
         root = null;
         board = null;
+        catalog = null;
         foreach (var renderer in hidden) if (renderer) renderer.forceRenderingOff = false;
         foreach (var canvas in canvases) if (canvas) canvas.enabled = true;
         hidden.Clear();
@@ -262,12 +300,22 @@ internal sealed class CatalogOwner : ICollectionViewBoardOwner, ICollectionViewB
 {
     private readonly CatalogEntry[] entries;
     public int Count => entries.Length;
+    internal bool Revealed { get; set; }
+    internal bool HasMissing { get; }
+    internal static string RevealHint(bool shown)
+    {
+        string action = FishingMenuPortuguese.Active
+            ? (shown ? "Ocultar não capturados" : "Revelar não capturados")
+            : (shown ? "Hide uncaught" : "Reveal uncaught");
+        return $"<size=70%><color=#B8C6D6>[X / F7]  {action}</color></size>";
+    }
     public CatalogOwner()
     {
         var list = Resources.FindObjectsOfTypeAll<CollectableItemReelbugList>().FirstOrDefault();
         var items = list ? list.GetReelbugItems() :
             CollectableItemManager.Instance.GetAllCollectables().OfType<CollectableItemReelbug>();
-        entries = items.Select(item => new CatalogEntry(item)).ToArray();
+        entries = items.Select(item => new CatalogEntry(item, this)).ToArray();
+        HasMissing = entries.Any(e => !e.Caught);
         if (entries.Length == 0) throw new InvalidOperationException("No reelbugs found.");
         Sections = new ICollectionViewBoardSection[] { this };
     }
@@ -293,11 +341,14 @@ internal sealed class CatalogOwner : ICollectionViewBoardOwner, ICollectionViewB
 internal sealed class CatalogEntry : ICollectionViewerItem
 {
     private readonly ICollectionViewerItem source;
-    private readonly bool caught;
-    public CatalogEntry(CollectableItemReelbug item)
+    private readonly CatalogOwner owner;
+    internal bool Caught { get; }
+    private string spots;
+    public CatalogEntry(CollectableItemReelbug item, CatalogOwner catalog)
     {
         source = item;
-        caught = source.IsVisibleInCollection() || item.CollectedAmount > 0;
+        owner = catalog;
+        Caught = source.IsVisibleInCollection() || item.CollectedAmount > 0;
         IsSeen = true;
     }
     public string name => source.name;
@@ -306,11 +357,18 @@ internal sealed class CatalogEntry : ICollectionViewerItem
     public bool IsSeenOverrideValue { get; set; }
     public bool CanDeposit => false;
     public string GetCollectionName() => source.GetCollectionName();
-    public string GetCollectionDesc(bool full) => source.GetCollectionDesc(full);
+    public string GetCollectionDesc(bool full)
+    {
+        if (!IsVisibleInCollection()) return "";
+        string status = Caught ? "" : "<size=80%><color=#EACB91>" +
+            (FishingMenuPortuguese.Active ? "Ainda não capturado" : "Not caught yet") + "</color></size>\n";
+        string shortcut = owner.HasMissing ? "\n\n" + CatalogOwner.RevealHint(owner.Revealed) : "";
+        return status + source.GetCollectionDesc(full) + (spots ??= FishingSpots.Describe(name)) + shortcut;
+    }
     public Sprite GetCollectionIcon() => source.GetCollectionIcon();
     public bool IsListedInCollection() => source.IsListedInCollection();
     public bool IsListedInDeskCollection() => source.IsListedInDeskCollection();
-    public bool IsVisibleInCollection() => caught;
+    public bool IsVisibleInCollection() => Caught || owner.Revealed;
     public bool IsRequiredInCollection() => source.IsRequiredInCollection();
     public Color HintColor => source.HintColor;
     public LocalisedString HintDescription => source.HintDescription;

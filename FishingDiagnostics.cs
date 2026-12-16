@@ -17,7 +17,7 @@ namespace StardewStyleFishing;
 internal sealed class ModMenuIgnoreAttribute : Attribute { }
 
 [ModMenuIgnore]
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "1.0.2")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "1.0.4")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
