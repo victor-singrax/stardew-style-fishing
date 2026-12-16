@@ -32,6 +32,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         AccessTools.Method(typeof(CollectionViewBoard), "CloseBoard");
     private CollectionViewBoard board;
     private CatalogOwner catalog;
+    private CatalogLureIcons lureIcons;
     private TMProOld.TMP_Text revealLabel;
     private string revealCaption;
     private static readonly System.Reflection.MethodInfo RefreshSelection =
@@ -204,6 +205,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
 
     private void LateUpdate()
     {
+        lureIcons?.Refresh();
         // The cloned localization component may refresh its original caption on enable.
         if (revealLabel && revealLabel.text != revealCaption) revealLabel.text = revealCaption;
     }
@@ -300,6 +302,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             board = root.GetComponent<CollectionViewBoard>();
             var owner = catalog = new CatalogOwner();
             board.UpdateList(owner);
+            if (tools.CurrentSelected is InventoryItemToolBase tool && tool.ItemData is ToolItemCycleState caster)
+                lureIcons = new CatalogLureIcons(board, caster);
             board.BoardClosed += Restore;
             foreach (var renderer in tools.GetComponentsInChildren<Renderer>(true))
                 if (!renderer.forceRenderingOff) { hidden.Add(renderer); renderer.forceRenderingOff = true; }
@@ -326,6 +330,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         }
         if (root) Destroy(root);
         root = null;
+        lureIcons = null;
         board = null;
         catalog = null;
         revealLabel = null;
@@ -361,7 +366,16 @@ internal sealed class CatalogOwner : ICollectionViewBoardOwner, ICollectionViewB
         var list = Resources.FindObjectsOfTypeAll<CollectableItemReelbugList>().FirstOrDefault();
         var items = list ? list.GetReelbugItems() :
             CollectableItemManager.Instance.GetAllCollectables().OfType<CollectableItemReelbug>();
-        entries = items.Select(item => new CatalogEntry(item, this)).ToArray();
+        var lures = new Dictionary<string, Reelbug.LureTypes>();
+        var fish = GlobalSettings.Reelbugs.GetAllReelbugs();
+        if (fish != null)
+            foreach (var species in fish)
+            {
+                var collectible = species ? species.GetCollectibleReelbug() : null;
+                if (collectible) lures[collectible.name] = species.GetRequiredLureType();
+            }
+        entries = items.Select(item => new CatalogEntry(item, this,
+            lures.TryGetValue(item.name, out var lure) ? lure : Reelbug.LureTypes.None)).ToArray();
         HasMissing = entries.Any(e => !e.Caught);
         if (entries.Length == 0) throw new InvalidOperationException("No reelbugs found.");
         Sections = new ICollectionViewBoardSection[] { this };
@@ -391,10 +405,12 @@ internal sealed class CatalogEntry : ICollectionViewerItem
     private readonly CatalogOwner owner;
     internal bool Caught { get; }
     private string spots;
-    public CatalogEntry(CollectableItemReelbug item, CatalogOwner catalog)
+    private readonly Reelbug.LureTypes required;
+    public CatalogEntry(CollectableItemReelbug item, CatalogOwner catalog, Reelbug.LureTypes lure)
     {
         source = item;
         owner = catalog;
+        required = lure;
         Caught = source.IsVisibleInCollection() || item.CollectedAmount > 0;
         IsSeen = true;
     }
@@ -409,7 +425,7 @@ internal sealed class CatalogEntry : ICollectionViewerItem
         if (!IsVisibleInCollection()) return "";
         string status = Caught ? "" : "<size=80%><color=#EACB91>" +
             (FishingMenuPortuguese.Active ? "Ainda não capturado" : "Not caught yet") + "</color></size>\n";
-        return status + source.GetCollectionDesc(full) + (spots ??= FishingSpots.Describe(name));
+        return status + source.GetCollectionDesc(full) + (spots ??= FishingSpots.Describe(name, required));
     }
     public Sprite GetCollectionIcon() => source.GetCollectionIcon();
     public bool IsListedInCollection() => source.IsListedInCollection();

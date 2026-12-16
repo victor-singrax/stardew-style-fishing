@@ -42,7 +42,7 @@ Highlight the Linecaster in the tools inventory and press **Pause** (Start on mo
 
 The catalog shows deposited reelbugs and those currently in your inventory. Select an empty slot and press Confirm to reveal all uncaught species, or toggle the reveal with Menu Extra (X on Xbox) or F7. Uncaught species keep their rings, appear dimmed, and show a status label. Closing the board resets the reveal.
 
-The description lists the species’ usual fishing destinations in the game language. Sub-pools in the same area are grouped together. These are base-game locations even when the global fishing pool is enabled.
+The description groups fishing destinations by lure, with the in-game lure icon and localized name. Sub-pools in the same area are grouped together. These are base-game locations even when the global fishing pool is enabled.
 
 Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Quality of Life and Optional Features]` to disable the shortcut.
 

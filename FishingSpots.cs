@@ -72,20 +72,36 @@ internal static class FishingSpots
         ["Reelbug Worm"] = "BAY_LOCATION_DEEPCAVE",
     };
 
-    internal static string Describe(string name)
+    internal static string LureName(int lure) => Language.Get(lure switch
+    {
+        1 => "INV_NAME_LAVA_LURE",
+        2 => "INV_NAME_LOCKET_LURE",
+        _ => "INV_NAME_LURE"
+    }, "Bay");
+
+    internal static string Describe(string name, Reelbug.LureTypes required)
     {
         if (!Locations.TryGetValue(name, out var keys)) return "";
-        var spots = new List<string>();
+        var groups = new SortedDictionary<int, List<string>>();
         foreach (var key in keys.Split(' '))
         {
             string sheet = key.StartsWith("BAY_LOCATION_") ? "Bay" : "Map Zones";
-            if (Language.Has(key, sheet))
-                spots.Add(Language.Get(key, sheet).Replace("<br>", " "));
+            if (!Language.Has(key, sheet)) continue;
+            // Lava is a property of the water, not necessarily the species.
+            int lure = key is "DOCKS" or "WILDS" or "PATH_OF_BONE" or "CAULDRON"
+                ? 1 : required == Reelbug.LureTypes.Lifeblood ? 2 : 0;
+            if (!groups.TryGetValue(lure, out var spots)) groups[lure] = spots = new List<string>();
+            spots.Add(Language.Get(key, sheet).Replace("<br>", " "));
         }
-        if (spots.Count == 0) return "";
+        if (groups.Count == 0) return "";
         string title = FishingMenuPortuguese.Active ? "Locais de pesca" : "Fishing spots";
-        string separator = spots.Count > 4 ? "  ·  " : "\n";
-        return "\n\n<size=80%><color=#A9D9DF>" + title + "</color>\n" +
-            string.Join(separator, spots.Distinct()) + "</size>";
+        string result = "\n\n<size=80%><color=#A9D9DF>" + title + "</color>";
+        foreach (var group in groups)
+        {
+            string separator = groups.Count > 1 || group.Value.Count > 4 ? "  ·  " : "\n";
+            result += "\n<color=#F6E9CE>      " + LureName(group.Key) + "</color>\n" +
+                string.Join(separator, group.Value.Distinct());
+        }
+        return result + "</size>";
     }
 }
