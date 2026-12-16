@@ -96,11 +96,13 @@ internal static class FishingSpots
         if (groups.Count == 0) return "";
         string title = FishingMenuPortuguese.Active ? "Locais de pesca" : "Fishing spots";
         string result = "\n\n<size=80%><color=#A9D9DF>" + title + "</color>";
+        int gap = 25;
         foreach (var group in groups)
         {
             string separator = groups.Count > 1 || group.Value.Count > 4 ? "  ·  " : "\n";
-            result += "\n<color=#F6E9CE>      " + LureName(group.Key) + "</color>\n" +
+            result += $"\n<size={gap}%>\u00A0</size>\n<color=#F6E9CE>      " + LureName(group.Key) + "</color>\n" +
                 string.Join(separator, group.Value.Distinct());
+            gap = 40;
         }
         return result + "</size>";
     }
