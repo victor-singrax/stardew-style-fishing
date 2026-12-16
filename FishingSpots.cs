@@ -76,7 +76,7 @@ internal static class FishingSpots
     {
         1 => "INV_NAME_LAVA_LURE",
         2 => "INV_NAME_LOCKET_LURE",
-        _ => "INV_NAME_LURE"
+        _ => "UI_POPUP_LINECASTERLURE"
     }, "Bay");
 
     internal static string Describe(string name, Reelbug.LureTypes required)
