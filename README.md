@@ -112,6 +112,10 @@ Practice is off by default. Set `PracticeMode = true` under `[Debug]` and load a
 
 Press **R** to start or retry. Hold Space, F, RB or A to raise the bar. Each result shows elapsed time and the percentage of time on target. F8 closes practice. Resuming gameplay also ends practice. Practice uses your current difficulty settings and grants no catches.
 
+## AI Usage
+
+I designed the fishing mechanics, playtested the mod in Silksong, and tuned the difficulty and visuals through repeated testing. I used OpenAI Codex to generate most of the code and help with debugging, HUD artwork, Brazilian Portuguese translations, and documentation.
+
 ## Build
 
 Use the .NET 10 SDK. Provide AssetHelper 1.3.2 and ModMenu 1.0.0 as build references. Both are optional at runtime. Build the menu project to produce both DLLs. Set the paths to your BepInEx core folder and to the game's managed assemblies.
