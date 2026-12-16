@@ -42,13 +42,7 @@ Highlight the Linecaster in the tools inventory and press **Pause** (Start on mo
 
 The catalog shows deposited reelbugs and those currently in your inventory. Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Quality of Life and Optional Features]` to disable the shortcut.
 
-The original mansion board requires [AssetHelper](https://github.com/silksong-modding/Silksong.AssetHelper) and its dependencies (I18N, MonoDetour and the MonoDetour BepInEx 5 adapter). The first launch may take longer while AssetHelper prepares the board from your installed game. The mod does not redistribute the board.
-
-### Fishing Helper compatibility
-
-Starting with 1.0.4, when [Fishing Helper](https://www.nexusmods.com/hollowknightsilksong/mods/1484) is detected, its Reelbug Guide replaces the mansion board. Highlight the Linecaster and press Start/Pause to toggle the guide, or use Fishing Helper’s own shortcut (F6 by default). F7 still filters missing species. The guide works without AssetHelper.
-
-With Fishing Helper 1.1.0, the integration keeps its guide enabled and disables its fishing HUD, automatic hooking and reeling, junk filter, and shortened bite times for the session. Its saved configuration stays unchanged. Stardew-Style Fishing controls the fishing mechanics. Disabling the Linecaster shortcut leaves Fishing Helper’s own keyboard shortcut available.
+This feature requires [AssetHelper](https://github.com/silksong-modding/Silksong.AssetHelper) and its dependencies (I18N, MonoDetour and the MonoDetour BepInEx 5 adapter). The first launch may take longer while AssetHelper prepares the board from your installed game. The mod does not redistribute the board.
 
 ## All reelbugs in any water
 

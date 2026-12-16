@@ -17,8 +17,7 @@ namespace StardewStyleFishing;
 internal sealed class ModMenuIgnoreAttribute : Attribute { }
 
 [ModMenuIgnore]
-[BepInDependency(FishingHelperGuide.Id, BepInDependency.DependencyFlags.SoftDependency)]
-[BepInPlugin(PluginId, "Stardew-Style Fishing", "1.0.4")]
+[BepInPlugin(PluginId, "Stardew-Style Fishing", "1.0.2")]
 [BepInDependency(Silksong.AssetHelper.AssetHelperPlugin.Id, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class FishingDiagnostics : BaseUnityPlugin
 {
@@ -66,22 +65,10 @@ public sealed class FishingDiagnostics : BaseUnityPlugin
         Patch(harmony, getReelbug, nameof(TrackCandidate), prefix: false);
         minigame = gameObject.AddComponent<FishingMinigame>();
         minigame.Install(harmony, Logger, settings);
-        var plugins = BepInEx.Bootstrap.Chainloader.PluginInfos;
-        var nativeCatalog = plugins.ContainsKey(Silksong.AssetHelper.AssetHelperPlugin.Id);
-        FishingHelperGuide guide = null;
-        if (plugins.TryGetValue(FishingHelperGuide.Id, out var info) && info.Instance)
+        if (BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(Silksong.AssetHelper.AssetHelperPlugin.Id))
         {
-            try
-            {
-                guide = new FishingHelperGuide(info.Instance);
-                Logger.LogInfo($"Fishing Helper {info.Metadata.Version} in guide-only mode ({guide.Key}).");
-            }
-            catch (Exception ex) { Logger.LogWarning($"Fishing Helper integration unavailable: {ex}"); }
-        }
-        if (guide != null || nativeCatalog)
-        {
-            try { gameObject.AddComponent<LinecasterCatalog>().Install(harmony, Logger, guide); }
-            catch (Exception ex) { guide?.Restore(); Logger.LogError($"Catalog unavailable: {ex}"); }
+            try { gameObject.AddComponent<LinecasterCatalog>().Install(harmony, Logger); }
+            catch (Exception ex) { Logger.LogError($"Catalog unavailable: {ex}"); }
         }
     }
 
