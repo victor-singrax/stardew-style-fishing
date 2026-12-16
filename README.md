@@ -114,7 +114,7 @@ Press **R** to start or retry. Hold Space, F, RB or A to raise the bar. Each res
 
 ## AI Usage
 
-I designed the fishing mechanics, playtested the mod in Silksong, and tuned the difficulty and visuals through repeated testing. I used OpenAI Codex to generate most of the code and help with debugging, HUD artwork, Brazilian Portuguese translations, and documentation.
+I designed the fishing mechanics, playtested the mod in Silksong, and tuned the difficulty and visuals through repeated testing. I used OpenAI Codex to generate most of the code and help with debugging, HUD elements, and documentation.
 
 ## Build
 
