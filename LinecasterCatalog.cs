@@ -32,6 +32,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         AccessTools.Method(typeof(CollectionViewBoard), "CloseBoard");
     private CollectionViewBoard board;
     private CatalogOwner catalog;
+    private TMProOld.TMP_Text revealLabel;
+    private string revealCaption;
     private static readonly System.Reflection.MethodInfo RefreshSelection =
         AccessTools.Method(typeof(CollectionViewBoard), "SetDisplay", new[] { typeof(InventoryItemSelectable) });
     private GameObject root;
@@ -156,7 +158,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
 
     private static void ShowRevealHint(CollectionViewBoard __instance, InventoryItemSelectable __0)
     {
-        if (!instance || instance.board != __instance || __0 is not CollectionViewBoardItem cell ||
+        if (!instance || instance.revealLabel || instance.board != __instance || __0 is not CollectionViewBoardItem cell ||
             cell.Item is not CatalogEntry entry || entry.IsVisibleInCollection()) return;
         var text = Traverse.Create(__instance).Field("descriptionText").GetValue<TMProOld.TextMeshPro>();
         if (!text) return;
@@ -164,10 +166,53 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         text.text = hint + (string.IsNullOrEmpty(hint) ? "" : "\n\n") + CatalogOwner.RevealHint(false);
     }
 
+    private void InstallRevealPrompt()
+    {
+        if (!catalog.HasMissing) return;
+        var confirm = board.transform.Find("Container/Action Confirm");
+        var cancel = board.transform.Find("Container/Action Cancel");
+        if (!confirm || !cancel) return;
+
+        // Reuse the board's input glyph, text style and fade group.
+        var extra = Instantiate(confirm, confirm.parent, false);
+        extra.name = "Action Reveal";
+        var icon = extra.GetComponentInChildren<ActionButtonIcon>(true);
+        var label = extra.Find("Text")?.GetComponent<TMProOld.TMP_Text>();
+        if (!icon || !label)
+        {
+            Destroy(extra.gameObject);
+            return;
+        }
+        var midpoint = (confirm.localPosition + cancel.localPosition) * 0.5f;
+        confirm.localPosition = midpoint + Vector3.left * 4.45f;
+        cancel.localPosition = midpoint + Vector3.right * 4.45f;
+        extra.localPosition = midpoint;
+        extra.gameObject.SetActive(true);
+        icon.SetAction(GlobalEnums.HeroActionButton.MENU_EXTRA);
+        revealLabel = label;
+        UpdateRevealCaption();
+    }
+
+    private void UpdateRevealCaption()
+    {
+        if (!revealLabel) return;
+        revealCaption = FishingMenuPortuguese.Active
+            ? (catalog.Revealed ? "Ocultar" : "Revelar")
+            : (catalog.Revealed ? "Hide" : "Reveal");
+        revealLabel.text = revealCaption;
+    }
+
+    private void LateUpdate()
+    {
+        // The cloned localization component may refresh its original caption on enable.
+        if (revealLabel && revealLabel.text != revealCaption) revealLabel.text = revealCaption;
+    }
+
     private void ToggleMissing()
     {
         // Keep the original cells, selection, scroll position and empty rings.
         catalog.Revealed = !catalog.Revealed;
+        UpdateRevealCaption();
         foreach (var cell in board.GetComponentsInChildren<CollectionViewBoardItem>(true))
         {
             if (cell.Item is not CatalogEntry entry || entry.Caught) continue;
@@ -261,6 +306,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             foreach (var canvas in tools.GetComponentsInChildren<Canvas>(true))
                 if (canvas.enabled) { canvases.Add(canvas); canvas.enabled = false; }
             transitionDeadline = Time.unscaledTime + 0.75f;
+            InstallRevealPrompt();
             board.OpenBoard();
             opened = true;
             if (FishingDiagnostics.DiagnosticsEnabled) log.LogInfo($"Opened the mansion catalog with {owner.Count} reelbugs.");
@@ -282,6 +328,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         root = null;
         board = null;
         catalog = null;
+        revealLabel = null;
         foreach (var renderer in hidden) if (renderer) renderer.forceRenderingOff = false;
         foreach (var canvas in canvases) if (canvas) canvas.enabled = true;
         hidden.Clear();
@@ -362,8 +409,7 @@ internal sealed class CatalogEntry : ICollectionViewerItem
         if (!IsVisibleInCollection()) return "";
         string status = Caught ? "" : "<size=80%><color=#EACB91>" +
             (FishingMenuPortuguese.Active ? "Ainda não capturado" : "Not caught yet") + "</color></size>\n";
-        string shortcut = owner.HasMissing ? "\n\n" + CatalogOwner.RevealHint(owner.Revealed) : "";
-        return status + source.GetCollectionDesc(full) + (spots ??= FishingSpots.Describe(name)) + shortcut;
+        return status + source.GetCollectionDesc(full) + (spots ??= FishingSpots.Describe(name));
     }
     public Sprite GetCollectionIcon() => source.GetCollectionIcon();
     public bool IsListedInCollection() => source.IsListedInCollection();
