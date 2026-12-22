@@ -152,6 +152,11 @@ internal static class FishingConfigMenu
             var label = Regex.Replace(entry.Definition.Key, @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
             var description = entry.Description.Description;
             (label, description) = FishingMenuPortuguese.Entry(entry.Definition.Section, entry.Definition.Key, label, description);
+            if (entry.Definition.Key == "MaxNibbles")
+            {
+                AddChoice(screen, entry, label, description, ChoiceModels.ForValues(Enumerable.Range(-1, 12).ToList()));
+                continue;
+            }
             if (entry.Definition.Section == "Ratings")
             {
                 AddChoice(screen, entry, label, description, ChoiceModels.ForValues(Enumerable.Range(0, 101).ToList()));

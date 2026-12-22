@@ -62,6 +62,7 @@ internal sealed class FishingSettings
     internal readonly float RiseAcceleration, Gravity, MaxRiseSpeed, MaxFallSpeed, BounceStrength;
     internal readonly bool LinecasterCatalog;
     internal readonly bool ChangeLureAnywhere;
+    internal readonly int MaxNibbles;
     internal readonly float BiteWaitMultiplier;
     internal readonly float Start, Difficulty, Rise, Fall, MovementSpeed, BarStart;
     internal readonly float Gain, Loss, Window, GainSpread, LossSpread;
@@ -115,11 +116,14 @@ internal sealed class FishingSettings
         Mode = file.Bind("Fishing", "Mode", FishingMode.Species,
             "Species uses individual movements and difficulty. Classic shares a single pattern.").Value;
         LinecasterCatalog = file.Bind(ConfigLayout.Optional, "LinecasterCatalog", true,
-            "Highlight the Linecaster tool in the inventory, then press Pause (Start on most controllers) or F6 to open the mansion reelbug catalog. Requires AssetHelper.").Value;
+            "Open the Fishing tab or press Pause/F6 on the Linecaster. X/F7 toggles spots and Y/F9 toggles fish. Requires AssetHelper.").Value;
         ChangeLureAnywhere = file.Bind(ConfigLayout.Optional, "ChangeLureAnywhere", true,
             "Switch between unlocked Linecaster lures in the inventory without resting at a bench.").Value;
-        BiteWaitMultiplier = Number(ConfigLayout.Optional, "BiteWaitMultiplier", 1, 0, 10,
-            "Scales the initial wait in water. 1 keeps the original timing, 0.5 halves it, 2 doubles it. Nibbles and the hook reaction window keep their original timing.");
+        MaxNibbles = file.Bind(ConfigLayout.Optional, "MaxNibbles", 2,
+            new ConfigDescription("False bites before the minigame. Default cap is 2. Use 0 to skip them or -1 for vanilla behavior.",
+                new AcceptableValueRange<int>(-1, 10))).Value;
+        BiteWaitMultiplier = Number(ConfigLayout.Optional, "BiteWaitMultiplier", 0.5f, 0, 10,
+            "Scales the initial wait in water. 1 keeps the original timing, 0.5 (default) halves it, 2 doubles it. 0 finds a fish instantly. MaxNibbles controls the false bites before the minigame.");
         Movement = file.Bind("Fishing", "FishMovement", FishMovement.Dynamic,
             "Species mode: Dynamic varies targets and pauses per cast. Fixed repeats the original path.").Value;
         Physics = file.Bind("Fishing", "BarPhysics", BarPhysics.Inertia,

@@ -12,7 +12,7 @@ Install with a mod manager from [Thunderstore](https://thunderstore.io/c/hollow-
 
 The ZIP includes the core plugin and a separate settings plugin, `StardewStyleFishing.ModMenu.dll`. Install both in the same folder if you use ModMenu. Without ModMenu, you can omit the settings DLL. If it is present, BepInEx logs a missing dependency for Stardew-Style Fishing Settings and skips that plugin. The core still runs. Install only one copy of each DLL. The GitHub source archives are for developers.
 
-**Optional integrations:** ModMenu adds title-screen settings. AssetHelper adds the Linecaster catalog shortcut. Install their dependencies separately. Neither is bundled in the ZIP. The fishing minigame works without these integrations.
+**Optional integrations:** ModMenu adds title-screen settings. AssetHelper adds the Fishing tab and Linecaster catalog shortcut. Install their dependencies separately. Neither is bundled in the ZIP. The fishing minigame works without these integrations.
 
 ## Settings
 
@@ -40,13 +40,18 @@ Both modes use an anonymous marker. The fishing HUD keeps the species hidden unt
 
 ## Linecaster catalog
 
-Highlight the Linecaster in the tools inventory and press **Pause** (Start on most controllers) or **F6**. Use the usual navigation controls to browse the mansion's original collection board. Press Back to return to the Linecaster. The shortcut label is in English. The board uses the game's language.
+After unlocking the Linecaster, cycle past the map to the experimental **Fishing** inventory tab. Alternatively, highlight the Linecaster in the tools inventory and press **Pause** (Start on most controllers) or **F6**. Use the usual navigation controls to browse the mansion's original collection board. Press Back to return to the Linecaster. The shortcut label is in English. The board uses the game's language.
 
-The catalog shows deposited reelbugs and those currently in your inventory. Select an empty slot and press Confirm to reveal all uncaught species, or toggle the reveal with Menu Extra (X on Xbox) or F7. Uncaught species keep their rings, appear dimmed, and show a status label. Closing the board resets the reveal.
+The catalog shows deposited reelbugs and those currently in your inventory. Two independent toggles start off each time the board opens.
+
+- **X / F7** toggles fishing spots and lures for every species, including caught Reelbugs.
+- **Y / F9** shows names, dimmed icons and descriptions. The empty rings remain visible.
+
+Use both to see all details. Toggle either again to hide it.
 
 The description groups fishing destinations by lure, with the in-game lure icon and localized name. Sub-pools in the same area are grouped together. These are base-game locations even when the global fishing pool is enabled.
 
-Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Quality of Life and Optional Features]` to disable the shortcut.
+Browsing does not deposit catches, mark them as read at the mansion, or claim rewards. Set `LinecasterCatalog = false` under `[Quality of Life and Optional Features]` to disable both access points.
 
 This feature requires [AssetHelper](https://github.com/silksong-modding/Silksong.AssetHelper) and its dependencies (I18N, MonoDetour and the MonoDetour BepInEx 5 adapter). The first launch may take longer while AssetHelper prepares the board from your installed game. The mod does not redistribute the board.
 
@@ -66,7 +71,7 @@ Under `[Quality of Life and Optional Features]`, use `ChangeLureAnywhere = true`
 - `AutoHook = false` — Automatically hook fish and junk. You still need to win any active minigame. Requires EnableMinigame.
 - `ShowReelbugIcon = false` — Show the hooked species using its in-game collection icon. Overrides LureIcons. Uses the usual marker only when the species icon is unavailable.
 
-`BiteWaitMultiplier = 1` keeps the original wait. Use `0.5` for half the initial wait, `2` for twice the wait, or `0` to skip that delay. The game still plays its nibble sequence and gives you the usual time to react. The multiplier applies once per rolled delay, even if the lure gets several false nibbles.
+By default, `BiteWaitMultiplier = 0.5` halves the initial wait and `MaxNibbles = 2` allows up to two false bites per cast. Existing settings are preserved when updating. Set both to `0` to skip the initial wait and false bites. For the original game timing, use `BiteWaitMultiplier = 1` and `MaxNibbles = -1`. These settings also apply when the minigame is disabled.
 
 ## HUD themes
 
@@ -85,7 +90,8 @@ Close the game before editing the configuration and restart to apply changes. Us
 ```ini
 [Quality of Life and Optional Features]
 ChangeLureAnywhere = true
-BiteWaitMultiplier = 1
+MaxNibbles = 2
+BiteWaitMultiplier = 0.5
 
 [Fishing]
 Mode = Species

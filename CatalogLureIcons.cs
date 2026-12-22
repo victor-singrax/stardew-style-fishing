@@ -9,6 +9,7 @@ internal sealed class CatalogLureIcons
 {
     private readonly TextMeshPro text;
     private readonly SpriteRenderer[] icons = new SpriteRenderer[3];
+    private readonly Sprite[] sprites = new Sprite[3];
     private readonly string[] labels = new string[3];
     private string previous;
 
@@ -29,19 +30,26 @@ internal sealed class CatalogLureIcons
             var go = new GameObject("Catalog lure " + i) { layer = text.gameObject.layer };
             go.transform.SetParent(text.transform, false);
             var icon = icons[i] = go.AddComponent<SpriteRenderer>();
-            icon.sprite = sprite;
+            // Pane fades can re-enable child renderers before a selection is ready.
+            sprites[i] = sprite;
             icon.sortingLayerID = mesh.sortingLayerID;
             icon.sortingOrder = mesh.sortingOrder + 1;
             icon.enabled = false;
         }
     }
 
-    internal void Refresh()
+    internal void Refresh(bool showSpots)
     {
-        if (!text || !text.isActiveAndEnabled || previous == text.text) return;
-        previous = text.text;
-        foreach (var icon in icons) if (icon) icon.enabled = false;
-        if (string.IsNullOrEmpty(previous) || !previous.Contains("      ")) return;
+        string current = showSpots && text && text.isActiveAndEnabled ? text.text : null;
+        if (previous == current) return;
+        previous = current;
+        foreach (var icon in icons)
+        {
+            if (!icon) continue;
+            icon.enabled = false;
+            icon.sprite = null;
+        }
+        if (string.IsNullOrEmpty(current) || !current.Contains("      ")) return;
         text.ForceMeshUpdate();
         var info = text.textInfo;
         for (int i = 0; i < icons.Length; i++)
@@ -57,11 +65,13 @@ internal sealed class CatalogLureIcons
                 if (matched != label.Length) continue;
                 var c = info.characterInfo[j + 6];
                 float h = c.ascender - c.descender;
-                var bounds = icon.sprite.bounds;
+                if (h <= 0f) { previous = ""; break; }
+                var bounds = sprites[i].bounds;
                 float scale = h * 0.95f / Mathf.Max(bounds.size.x, bounds.size.y);
                 icon.transform.localScale = Vector3.one * scale;
                 icon.transform.localPosition = new Vector3((info.characterInfo[j].origin + c.origin) * 0.5f,
                     (c.ascender + c.descender) * 0.5f, -0.01f) - bounds.center * scale;
+                icon.sprite = sprites[i];
                 icon.enabled = true;
                 break;
             }

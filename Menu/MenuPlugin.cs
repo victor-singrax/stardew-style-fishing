@@ -4,8 +4,8 @@ using BepInEx.Bootstrap;
 namespace StardewStyleFishing;
 
 [ModMenuIgnore]
-[BepInPlugin("StardewStyleFishing.ModMenu", "Stardew-Style Fishing Settings", "1.0.4")]
-[BepInDependency(FishingDiagnostics.PluginId, "1.0.4")]
+[BepInPlugin("StardewStyleFishing.ModMenu", "Stardew-Style Fishing Settings", "1.1.1")]
+[BepInDependency(FishingDiagnostics.PluginId, "1.1.1")]
 [BepInDependency("org.silksong-modding.modmenu")]
 public sealed class MenuPlugin : BaseUnityPlugin
 {

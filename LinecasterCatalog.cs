@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace StardewStyleFishing;
 
-internal sealed class LinecasterCatalog : MonoBehaviour
+internal sealed partial class LinecasterCatalog : MonoBehaviour
 {
     private static LinecasterCatalog instance;
     private static readonly AccessTools.FieldRef<InputHandler, HeroActions> Actions =
@@ -34,7 +34,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     private CatalogOwner catalog;
     private CatalogLureIcons lureIcons;
     private TMProOld.TMP_Text revealLabel;
-    private string revealCaption;
+    private string revealCaption, spotsCaption;
+    private TMProOld.TMP_Text spotsLabel;
     private static readonly System.Reflection.MethodInfo RefreshSelection =
         AccessTools.Method(typeof(CollectionViewBoard), "SetDisplay", new[] { typeof(InventoryItemSelectable) });
     private GameObject root;
@@ -52,7 +53,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         harmony.Patch(AccessTools.Method(typeof(InventoryPaneInput), "Update"),
             prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowInput)));
         harmony.Patch(AccessTools.Method(typeof(HutongGames.PlayMaker.Actions.ListenForInventoryShortcut), "OnUpdate"),
-            prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowShortcut)));
+            prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowPaneSwitch)));
         harmony.Patch(AccessTools.PropertyGetter(typeof(InputHandler), "PauseAllowed"),
             prefix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(AllowPause)));
         foreach (var method in new[] { "OpenAnimation", "CloseAnimation" })
@@ -60,6 +61,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
                 postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(UseMenuClock)));
         harmony.Patch(RefreshSelection, postfix: new HarmonyMethod(typeof(LinecasterCatalog), nameof(ShowRevealHint)));
         instance = this;
+        try { InstallTab(harmony); }
+        catch (Exception ex) { log.LogWarning("Fishing tab unavailable: " + ex); }
         if (FishingDiagnostics.DiagnosticsEnabled) log.LogInfo("Linecaster catalog enabled.");
     }
 
@@ -128,6 +131,8 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         return Input.GetKeyDown(KeyCode.F6) || (gm && gm.inputHandler && Actions(gm.inputHandler).Pause.WasPressed);
     }
 
+    private static bool AllowPaneSwitch() => (instance && instance.fromTab) || AllowShortcut();
+
     private static bool AllowShortcut() => !instance || !FishingDiagnostics.CatalogEnabled || !(instance.busy ||
         instance.closedFrame == Time.frameCount || (instance.Selected && Pressed()));
 
@@ -159,61 +164,71 @@ internal sealed class LinecasterCatalog : MonoBehaviour
 
     private static void ShowRevealHint(CollectionViewBoard __instance, InventoryItemSelectable __0)
     {
-        if (!instance || instance.revealLabel || instance.board != __instance || __0 is not CollectionViewBoardItem cell ||
+        if (!instance || instance.board != __instance || __0 is not CollectionViewBoardItem cell ||
             cell.Item is not CatalogEntry entry || entry.IsVisibleInCollection()) return;
         var text = Traverse.Create(__instance).Field("descriptionText").GetValue<TMProOld.TextMeshPro>();
         if (!text) return;
         string hint = entry.HintDescription.IsEmpty ? "" : (string)entry.HintDescription;
-        text.text = hint + (string.IsNullOrEmpty(hint) ? "" : "\n\n") + CatalogOwner.RevealHint(false);
+        text.text = hint;
+        if (instance.catalog.SpotsRevealed)
+            text.text = string.IsNullOrEmpty(hint) ? entry.Spots.TrimStart() : hint + entry.Spots;
     }
 
     private void InstallRevealPrompt()
     {
-        if (!catalog.HasMissing) return;
+        UpdateRevealCaption();
         var confirm = board.transform.Find("Container/Action Confirm");
         var cancel = board.transform.Find("Container/Action Cancel");
         if (!confirm || !cancel) return;
-
-        // Reuse the board's input glyph, text style and fade group.
-        var extra = Instantiate(confirm, confirm.parent, false);
-        extra.name = "Action Reveal";
-        var icon = extra.GetComponentInChildren<ActionButtonIcon>(true);
-        var label = extra.Find("Text")?.GetComponent<TMProOld.TMP_Text>();
-        if (!icon || !label)
+        var center = (confirm.localPosition + cancel.localPosition) * 0.5f;
+        TMProOld.TMP_Text AddPrompt(string name, Platform.MenuActions action, float offset)
         {
-            Destroy(extra.gameObject);
-            return;
+            var copy = Instantiate(confirm, confirm.parent, false);
+            copy.name = name;
+            copy.localPosition = center + Vector3.right * offset;
+            copy.gameObject.SetActive(false);
+            var icon = copy.GetComponentInChildren<MenuButtonIcon>(true);
+            var label = copy.Find("Text")?.GetComponent<TMProOld.TMP_Text>();
+            if (!icon || !label) { Destroy(copy.gameObject); return null; }
+            Traverse.Create(icon).Field("menuAction").SetValue(action);
+            var localized = label.GetComponent<SetTextMeshProGameText>();
+            if (localized) localized.enabled = false;
+            label.enableWordWrapping = false;
+            copy.gameObject.SetActive(true);
+            return label;
         }
-        var midpoint = (confirm.localPosition + cancel.localPosition) * 0.5f;
-        confirm.localPosition = midpoint + Vector3.left * 4.45f;
-        cancel.localPosition = midpoint + Vector3.right * 4.45f;
-        extra.localPosition = midpoint;
-        extra.gameObject.SetActive(true);
-        icon.SetAction(GlobalEnums.HeroActionButton.MENU_EXTRA);
-        revealLabel = label;
+        confirm.localPosition = center + Vector3.left * (catalog.HasMissing ? 6f : 4f);
+        cancel.localPosition = center + Vector3.right * (catalog.HasMissing ? 6.2f : 4.2f);
+        spotsLabel = AddPrompt("Action Spots", Platform.MenuActions.Extra, catalog.HasMissing ? -2.85f : -1f);
+        if (catalog.HasMissing)
+            revealLabel = AddPrompt("Action Fish", Platform.MenuActions.Super, 2.35f);
         UpdateRevealCaption();
     }
 
     private void UpdateRevealCaption()
     {
-        if (!revealLabel) return;
-        revealCaption = FishingMenuPortuguese.Active
-            ? (catalog.Revealed ? "Ocultar" : "Revelar")
-            : (catalog.Revealed ? "Hide" : "Reveal");
-        revealLabel.text = revealCaption;
+        bool pt = FishingMenuPortuguese.Active;
+        string Action(bool visible) => pt ? (visible ? "Ocultar " : "Revelar ") : (visible ? "Hide " : "Reveal ");
+        spotsCaption = Action(catalog.SpotsRevealed) + (pt ? "locais" : "fishing spots");
+        revealCaption = Action(catalog.Revealed) + (pt ? "peixes" : "fish");
+        if (spotsLabel) spotsLabel.text = spotsCaption;
+        if (revealLabel) revealLabel.text = revealCaption;
     }
 
     private void LateUpdate()
     {
-        lureIcons?.Refresh();
+        lureIcons?.Refresh(board && !closing && board.CurrentSelected is CollectionViewBoardItem cell &&
+            cell.Item is CatalogEntry && catalog.SpotsRevealed);
+        if (spotsLabel && spotsLabel.text != spotsCaption) spotsLabel.text = spotsCaption;
         // The cloned localization component may refresh its original caption on enable.
         if (revealLabel && revealLabel.text != revealCaption) revealLabel.text = revealCaption;
     }
 
-    private void ToggleMissing()
+    private void ToggleReveal(bool locations)
     {
         // Keep the original cells, selection, scroll position and empty rings.
-        catalog.Revealed = !catalog.Revealed;
+        if (locations) catalog.SpotsRevealed = !catalog.SpotsRevealed;
+        else catalog.Revealed = !catalog.Revealed;
         UpdateRevealCaption();
         foreach (var cell in board.GetComponentsInChildren<CollectionViewBoardItem>(true))
         {
@@ -232,6 +247,7 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         var actions = Actions(GameManager.SilentInstance.inputHandler);
         if (Pressed() || actions.MenuCancel.WasPressed || Input.GetKeyDown(KeyCode.Escape))
         {
+            if (fromTab) { ReturnToTools(); return; }
             closing = true;
             transitionDeadline = Time.unscaledTime + 1.5f;
             Close.Invoke(board, null);
@@ -246,11 +262,14 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             if (cursor) cursor.Activate();
             if (FishingDiagnostics.DiagnosticsEnabled) log.LogDebug("Restored catalog focus after the opening transition.");
         }
-        bool revealSelected = actions.MenuSubmit.WasPressed && board.CurrentSelected is CollectionViewBoardItem cell &&
-            cell.Item is CatalogEntry entry && !entry.IsVisibleInCollection();
-        if (catalog.HasMissing && (revealSelected || actions.MenuExtra.WasPressed || Input.GetKeyDown(KeyCode.F7)))
+        if (actions.MenuExtra.WasPressed || Input.GetKeyDown(KeyCode.F7))
         {
-            ToggleMissing();
+            ToggleReveal(true);
+            return;
+        }
+        if (catalog.HasMissing && (actions.MenuSuper.WasPressed || Input.GetKeyDown(KeyCode.F9)))
+        {
+            ToggleReveal(false);
             return;
         }
         if (actions.MenuSubmit.WasPressed) board.SubmitButtonSelected();
@@ -272,13 +291,25 @@ internal sealed class LinecasterCatalog : MonoBehaviour
 
     private void Update()
     {
-        if (instance != this || !FishingDiagnostics.CatalogEnabled) return;
-        if (!busy)
+        if (instance != this) return;
+        bool active = tab && tab.IsPaneActive && PlayerData.instance.isInventoryOpen && FishingDiagnostics.CatalogEnabled;
+        if (!active) attempted = false;
+        if (!FishingDiagnostics.CatalogEnabled || (busy && fromTab && !active))
         {
-            if (closedFrame != Time.frameCount && Selected && Pressed()) StartCoroutine(Open());
+            if (busy) { StopAllCoroutines(); Restore(); }
             return;
         }
-        if (!Selected) { StopAllCoroutines(); Restore(); }
+        if (!busy)
+        {
+            if (active && !attempted)
+            {
+                attempted = fromTab = true;
+                StartCoroutine(Open());
+            }
+            else if (!active && closedFrame != Time.frameCount && Selected && Pressed()) StartCoroutine(Open());
+            return;
+        }
+        if (!fromTab && !Selected) { StopAllCoroutines(); Restore(); }
         else if (board && !closing) Navigate();
         else if (closing && Time.unscaledTime >= transitionDeadline) Restore();
     }
@@ -302,13 +333,16 @@ internal sealed class LinecasterCatalog : MonoBehaviour
             board = root.GetComponent<CollectionViewBoard>();
             var owner = catalog = new CatalogOwner();
             board.UpdateList(owner);
-            if (tools.CurrentSelected is InventoryItemToolBase tool && tool.ItemData is ToolItemCycleState caster)
-                lureIcons = new CatalogLureIcons(board, caster);
+            var caster = fromTab ? linecaster : (tools.CurrentSelected as InventoryItemToolBase)?.ItemData as ToolItemCycleState;
+            if (caster) lureIcons = new CatalogLureIcons(board, caster);
             board.BoardClosed += Restore;
-            foreach (var renderer in tools.GetComponentsInChildren<Renderer>(true))
-                if (!renderer.forceRenderingOff) { hidden.Add(renderer); renderer.forceRenderingOff = true; }
-            foreach (var canvas in tools.GetComponentsInChildren<Canvas>(true))
-                if (canvas.enabled) { canvases.Add(canvas); canvas.enabled = false; }
+            if (!fromTab)
+            {
+                foreach (var renderer in tools.GetComponentsInChildren<Renderer>(true))
+                    if (!renderer.forceRenderingOff) { hidden.Add(renderer); renderer.forceRenderingOff = true; }
+                foreach (var canvas in tools.GetComponentsInChildren<Canvas>(true))
+                    if (canvas.enabled) { canvases.Add(canvas); canvas.enabled = false; }
+            }
             transitionDeadline = Time.unscaledTime + 0.75f;
             InstallRevealPrompt();
             board.OpenBoard();
@@ -317,7 +351,12 @@ internal sealed class LinecasterCatalog : MonoBehaviour
         }
         finally
         {
-            if (!opened) Restore();
+            if (!opened)
+            {
+                bool returnToTools = fromTab && tab && tab.IsPaneActive;
+                Restore();
+                if (returnToTools) ReturnToTools();
+            }
         }
     }
 
@@ -325,15 +364,16 @@ internal sealed class LinecasterCatalog : MonoBehaviour
     {
         if (board)
         {
-            if (FishingDiagnostics.DiagnosticsEnabled) log.LogDebug("Returning from the catalog to the Linecaster.");
+            if (FishingDiagnostics.DiagnosticsEnabled) log.LogDebug("Closed catalog.");
             board.BoardClosed -= Restore;
         }
-        if (root) Destroy(root);
+        if (root) { root.SetActive(false); Destroy(root); }
         root = null;
         lureIcons = null;
         board = null;
         catalog = null;
-        revealLabel = null;
+        revealLabel = spotsLabel = null;
+        fromTab = false;
         foreach (var renderer in hidden) if (renderer) renderer.forceRenderingOff = false;
         foreach (var canvas in canvases) if (canvas) canvas.enabled = true;
         hidden.Clear();
@@ -354,13 +394,8 @@ internal sealed class CatalogOwner : ICollectionViewBoardOwner, ICollectionViewB
     public int Count => entries.Length;
     internal bool Revealed { get; set; }
     internal bool HasMissing { get; }
-    internal static string RevealHint(bool shown)
-    {
-        string action = FishingMenuPortuguese.Active
-            ? (shown ? "Ocultar não capturados" : "Revelar não capturados")
-            : (shown ? "Hide uncaught" : "Reveal uncaught");
-        return $"<size=70%><color=#B8C6D6>[X / F7]  {action}</color></size>";
-    }
+    internal bool SpotsRevealed { get; set; }
+    internal int CaughtCount => entries.Count(e => e.Caught);
     public CatalogOwner()
     {
         var list = Resources.FindObjectsOfTypeAll<CollectableItemReelbugList>().FirstOrDefault();
@@ -405,6 +440,7 @@ internal sealed class CatalogEntry : ICollectionViewerItem
     private readonly CatalogOwner owner;
     internal bool Caught { get; }
     private string spots;
+    internal string Spots => spots ??= FishingSpots.Describe(name, required);
     private readonly Reelbug.LureTypes required;
     public CatalogEntry(CollectableItemReelbug item, CatalogOwner catalog, Reelbug.LureTypes lure)
     {
@@ -425,7 +461,7 @@ internal sealed class CatalogEntry : ICollectionViewerItem
         if (!IsVisibleInCollection()) return "";
         string status = Caught ? "" : "<size=80%><color=#EACB91>" +
             (FishingMenuPortuguese.Active ? "Ainda não capturado" : "Not caught yet") + "</color></size>\n";
-        return status + source.GetCollectionDesc(full) + (spots ??= FishingSpots.Describe(name, required));
+        return status + source.GetCollectionDesc(full) + (owner.SpotsRevealed ? Spots : "");
     }
     public Sprite GetCollectionIcon() => source.GetCollectionIcon();
     public bool IsListedInCollection() => source.IsListedInCollection();

@@ -41,6 +41,8 @@ public sealed partial class FishingMinigame : MonoBehaviour
     private string practiceResult = "";
     private float alignedSeconds;
     private Fsm pendingWait;
+    private Fsm nibbleLure;
+    private int remainingNibbles;
     private Texture2D frameTexture;
     private Texture2D windowTexture;
     private Texture2D areaWindow;
@@ -97,6 +99,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
         perfect?.Destroy();
         perfect = new PerfectCatch(gameObject, settings, log);
         fishing = pendingHook = casterHook = hookedLure = wonLure = null;
+        nibbleLure = pendingWait = null;
         pulseLength = 0f;
         selectedLure = null;
         selectedReelbug = null;
@@ -106,10 +109,15 @@ public sealed partial class FishingMinigame : MonoBehaviour
         exitRemaining = 0f;
     }
 
+    private readonly PlasmidiaWater plasmidia = new();
+
+    private void LateUpdate() => plasmidia.Refresh();
+
     private static void OnEnterState(Fsm __instance, ref FsmState __0)
     {
         if (instance.settings.Diagnostics) FishingDiagnostics.LogFishingState(__instance, __0);
         var state = __0?.Name;
+        if (state == "Init") instance.plasmidia.ObserveInit(__instance);
         if (state == "Caster Hook")
         {
             if (instance.settings.EnableMinigame && instance.settings.AutoHook)
@@ -119,6 +127,12 @@ public sealed partial class FishingMinigame : MonoBehaviour
         // Lures are pooled. A win belongs to one cast, even if the same lure rolls the same species again.
         if (instance.wonLure == __instance && state is "Init" or "Recycle" or "Wait Start" or "Hooked" or "Hook Fail")
             instance.wonLure = null;
+        if (state is "Nibble" or "False Nibble")
+        {
+            if (instance.nibbleLure == __instance)
+                instance.LimitNibbles(__instance, ref __0);
+            return;
+        }
         if (state != "Set Reelbug" && state != "Hooked" && state != "Attack" && state != "Wait Start" && state != "Wait For Reelbug")
             return;
         if (__instance.Name != "Control" || !__instance.Owner ||
@@ -168,6 +182,11 @@ public sealed partial class FishingMinigame : MonoBehaviour
         }
         if (state != "Attack")
         {
+            if (state == "Wait Start")
+            {
+                instance.remainingNibbles = instance.settings.MaxNibbles;
+                instance.nibbleLure = instance.remainingNibbles >= 0 ? __instance : null;
+            }
             if (instance.settings.BiteWaitMultiplier != 1f)
                 instance.AdjustWait(__instance, state);
             return;
@@ -210,6 +229,36 @@ public sealed partial class FishingMinigame : MonoBehaviour
         SetActiveState(__instance, minigame);
         __0 = minigame;
         instance.StartRound(__instance);
+    }
+
+    private void LimitNibbles(Fsm lure, ref FsmState state)
+    {
+        if (IsSnagged(lure)) return;
+        // A false nibble can be routed straight to Nibble by the game.
+        // Count it only once, and preserve the remaining wait on a real false alarm.
+        bool falseAlarm = state.Name == "False Nibble";
+        if (falseAlarm && lure.Variables.FindFsmBool("False Nibble Is Real Nibble")?.Value == true)
+            return;
+
+        var count = lure.Variables.FindFsmInt("Nibbles");
+        if (!falseAlarm && (count == null || count.Value <= 0)) return;
+        if (remainingNibbles > 0)
+        {
+            remainingNibbles--;
+            return;
+        }
+        if (falseAlarm)
+        {
+            var wait = lure.GetState("Wait For Reelbug");
+            if (wait == null) return;
+            SetActiveState(lure, wait);
+            state = wait;
+        }
+        else
+        {
+            // Let the native IntCompare trigger the bite and normal reaction window.
+            count.Value = 0;
+        }
     }
 
     private void AdjustWait(Fsm lure, string state)
@@ -850,7 +899,7 @@ public sealed partial class FishingMinigame : MonoBehaviour
         return mask;
     }
 
-    private static Texture2D LoadArt(string name)
+    internal static Texture2D LoadArt(string name)
     {
         var assembly = typeof(FishingMinigame).Assembly;
         using var stream = assembly.GetManifestResourceStream($"Art.{name}.png");
